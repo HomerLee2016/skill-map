@@ -13,7 +13,7 @@ import { resolveStructureTree } from './utils/folderStructure';
 import { CategorySection } from './components/Sidebar/CategorySection';
 import { ContentTreeSidebar } from './components/Sidebar/ContentTreeSidebar';
 import { TreeActionModal } from './components/Sidebar/TreeActionModal';
-import { TreeGlobalActions } from './components/Sidebar/TreeGlobalActions';
+import { LocalWorkspaceHelp } from './components/help/LocalWorkspaceHelp';
 import { useExpandCollapseState } from './hooks/useExpandCollapseState';
 import { ContentActions } from './components/editor/ContentActions';
 import { ConfirmDeleteDialog } from './components/editor/ConfirmDeleteDialog';
@@ -123,12 +123,8 @@ function Lessons({ selectedLessonId, onSelectedLessonIdChange }: LessonsProps) {
         </div>
         <div className="ce-sidebar-actions">
           <button type="button" className="toolbar-btn ce-btn" onClick={() => setEditor('new')} disabled={editBlockedReason !== null} title={editBlockedReason ?? 'Add a lesson'}>＋ Add lesson</button>
-          {editBlockedReason ? <p className="ce-hint">{editBlockedReason}</p> : null}
+          <LocalWorkspaceHelp />
         </div>
-        <TreeGlobalActions onExpandAll={expandAll} onCollapseAll={collapseAll} />
-        <p className="tree-structure-hint">
-          Folders are stored in <code>src/data/lessons/structure.yaml</code>
-        </p>
         {error && <p className="tree-error">{error}</p>}
         <TreeActionModal
           isOpen={modalState.open}
@@ -143,6 +139,8 @@ function Lessons({ selectedLessonId, onSelectedLessonIdChange }: LessonsProps) {
           title="Lessons"
           onAddFolder={handleAddFolder}
           onAssignItem={handleAssignItem}
+          onExpandAll={expandAll}
+          onCollapseAll={collapseAll}
         >
           {availableLessons.length === 0 ? (
             <p className="lessons-empty">Add markdown files to <code>src/data/lessons/</code>.</p>
