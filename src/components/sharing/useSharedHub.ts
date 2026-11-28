@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { applyReaction, fetchMyReactions, fetchStats, NO_REACTION, NO_STATS, saveReaction, type Reaction, type SharedStats } from '../../services/sharedReactions';
 import { listSharedWorkspaces, type SharedWorkspaceSummary } from '../../services/sharedWorkspaces';
+import { applyDisplayNames, fetchDisplayNames } from '../../services/userProfile';
 
 /** Everything the sharing hub shows: the shared list, its vote and star totals, and your own reactions. */
 export function useSharedHub(userId: string | null) {
@@ -18,7 +19,10 @@ export function useSharedHub(userId: string | null) {
     if (!supabase || !userId) { setShared([]); return; }
     setLoading(true);
     try {
-      setShared(await listSharedWorkspaces(supabase));
+      const list = await listSharedWorkspaces(supabase);
+      // The latest display name of each owner wins over the name stored when they published.
+      const names = await fetchDisplayNames(supabase, list.map((item) => item.ownerId)).catch(() => new Map<string, string>());
+      setShared(applyDisplayNames(list, names));
       setError(null);
       try {
         const [nextStats, nextMine] = await Promise.all([fetchStats(supabase), fetchMyReactions(supabase)]);

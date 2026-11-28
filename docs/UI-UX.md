@@ -2,21 +2,21 @@
 
 > Audience: Homer (and anyone changing the UI). A plain-language map of how the app looks and behaves, so UI/UX can be reviewed without reading code.
 > Keep this file updated whenever a screen, menu, modal or mobile rule changes (see "Maintaining this doc" at the end).
-> Last reviewed: 2026-11-24, with the lesson/test editing feature.
+> Last reviewed: 2026-11-28, with the phone bottom bar and the Me page.
 
 ## 1. The big picture
 
-- One page app, no URLs per screen. A **top bar** switches between five pages: **Roadmap, Lessons, Tests, Revision, Sharing hub** (plus **Admin** for admins only).
+- One page app, no URLs per screen. On desktop a **top bar** switches between five pages: **Roadmap, Lessons, Tests, Revision, Sharing hub** (plus **Admin** for admins only), and the **Me** button opens the Me page. On a phone a **bottom bar** with five tabs does this instead (section 6).
 - All five pages stay mounted; the inactive ones are hidden (`.page-panel`). Switching is instant and keeps each page's state (selected lesson, open quiz).
 - Everything the user does happens on the page itself or in a **modal** (centred pop-up) or a **dropdown menu** from the top bar.
-- Dark theme is the default; a toggle switches to light.
+- Dark theme is the default. Me has Light / Dark / Device cards; on desktop the top-bar toggle is a shortcut for Light and Dark. The choice is kept on the device (`skill-map-theme`).
 - Layout is **desktop first, with one phone breakpoint at 768 px** (`src/mobile.css`, `src/contentEditor.css`).
 
 ## 2. Layout and navigation
 
 ```
 ┌ Top bar ─────────────────────────────────────────────────────────────┐
-│ Skill Map  Roadmap Lessons Tests Revision Sharing   [workspace ▾] 👤 🌙 │
+│ Skill Map  Roadmap Lessons Tests Revision Sharing   [workspace ▾] ⟳ 🦊 🌙 │
 ├───────────────┬──────────────────────────────────────────────────────┤
 │ Sidebar       │ Page content                                         │
 │ (tree/list)   │                                                      │
@@ -25,7 +25,7 @@
 
 | Part | What it does | Code |
 | --- | --- | --- |
-| Top bar | Brand, page links, **workspace pill** (shows the current workspace name with a ▾; hover/long-press title "Current: <name>. Click to change workspace"; opens the workspace menu. Shows "Select Local Workspace" until one is chosen), **account icon**, dark-mode toggle | `components/TopBar.tsx` |
+| Top bar | Brand, page links, **workspace pill** (shows the current workspace name with a ▾; hover/long-press title "Current: <name>. Click to change workspace"; opens the workspace menu. Shows "Select Local Workspace" until one is chosen), **Sync icon** (signed in only; spins while syncing) and **Me button** (your avatar; opens the Me page), dark-mode toggle. Below 900 px the page links and the toggle fold into a ☰ dropdown; Sync and Me stay visible. On a phone the ☰, page links and Me button go away (bottom bar) | `components/TopBar.tsx`, `components/TopBarAccount.tsx` |
 | Sidebar | Left panel on Roadmap, Lessons, Tests. Folder tree of items. The tree header holds four icon buttons: collapse all (⌃⌃), expand all (⌄⌄), assign item to folder (⤵) and add folder (+). Lessons and Tests also show one quiet banner, **How to manage a local workspace** (desktop only), which opens a picture tutorial modal (`components/help/LocalWorkspaceHelp.tsx`, images in `public/help/`) | `components/Sidebar/` |
 | Page content | Roadmap graph, lesson text, quiz, revision tables, sharing tables | `Roadmap.tsx`, `Lessons.tsx`, `Tests.tsx`, `Revision.tsx`, `Sharing.tsx` |
 | Reconnect banner | Shown under the top bar when the browser lost folder permission; one click asks again | `components/FolderReconnectBanner.tsx` |
@@ -37,8 +37,16 @@ A **workspace** is one course (for example Japanese, Spanish). It is a local fol
 - `⬇️` download as ZIP, `🗑️` remove
 - actions: Browse from local, Import .zip (browsers without a folder picker), Duplicate, Merge
 
-### Account menu (👤)
-Signed-in email, "sync … ago", **Sync now**, an amber "N items changed in two places" link when a sync found a conflict, Auto sync toggle, Sign out. Signed out: Sign in with Google.
+### Me page (`Me.tsx`)
+Opened by the Me button (desktop) or the Me tab (phone). Top to bottom:
+- your avatar, display name and email;
+- **Avatar**: five emoji presets or a **＋** tile to upload a picture (shrunk to 720×720 at most, stored as a JPEG);
+- **Display name**: one name per account, saved with the single blue **Save** button (it only appears when the name changed). It is the name the Sharing hub shows, and the hub always reads the latest, so older shares update too. The publish dialog no longer asks for a name. Until you set one, your Google name (else "Anonymous") is used; the email is never shown;
+- **Sync**: Auto sync toggle, "Last synced", and an amber "N items changed in two places" row when a sync found a conflict (opens the conflict dialog);
+- **Theme**: Light / Dark / Device cards (radio group: icon with the label underneath);
+- **Admin** row (admins only; opens the Admin page, Me stays highlighted);
+- **Sign out**. Signed out: a short text and **Sign in with Google**, plus the Theme cards.
+Needs the `user_profiles` migration (`supabase/migrations/20261128000000_user_profiles.sql`); without it saving shows "Profiles need the user profiles database script…" and nothing changes. Sync questions (conflicts, reviews) open from `components/SyncDialogs.tsx` at app level, so they appear on every screen.
 
 ## 3. Pages
 
@@ -46,7 +54,7 @@ Signed-in email, "sync … ago", **Sync now**, an amber "N items changed in two 
 - **Lessons**: sidebar tree of lessons; the right side renders the lesson markdown (audio players inline). Icon buttons **✏ Edit** and **🗑 Delete** (tooltips, no text) sit at the right of the lesson's title row. Sidebar: **＋ Add lesson**.
 - **Tests**: sidebar tree of tests; the right side runs one question at a time with a question tracker, instant right/wrong feedback (after a wrong answer the blue **Next Question** is the single primary button), optional audio and auto-advance, a score screen and a review of wrong answers. Icon buttons **✏ Edit** and **🗑 Delete** sit on the test's subtitle row; answer options have 8 px between them (44 px tall on phone). Sidebar: **＋ Add test**.
 - **Revision**: five-star spaced repetition over answered questions. The Learnt summary card shows the charts and score cards, then the table. A **⋮ kebab menu** at the card's top-right holds Remove records, Import revision data, Export revision data and Remove local data. Remove records switches the card's top-right to a secondary **Remove (n)** (opens the red confirm dialog) and **Cancel** while rows are ticked.
-- **Sharing hub**: publish a snapshot, browse and clone others' workspaces, vote/star, report.
+- **Sharing hub**: publish a snapshot (shown under your Me display name), browse and clone others' workspaces, vote/star, report.
 - **Admin** (only for users in the database's `app_admins` table; hidden for everyone else): lists every Supabase script bundled with the build as Applied / Not run (checked against `migration_log` and the real tables), with one primary **Check again** button.
 
 ## 4. Editing lessons and tests (new)
@@ -83,7 +91,9 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 
 ## 6. Mobile (≤ 768 px)
 
-- Top bar collapses to `☰ Skill Map … workspace pill`. Page links, account list and the dark toggle live in the hamburger dropdown.
+- Top bar is slim: `Skill Map … workspace pill ⟳`. The ⟳ icon is **Sync now**; nothing else lives there.
+- A **bottom bar** with five tabs, each an icon with its label underneath: **Roadmap, Study, Revision, Share, Me** (`components/MobileNav.tsx`). The active tab is blue. **Study** holds Lessons and Tests behind a **Lessons | Tests** switch under the top bar, and reopens whichever was used last. **Me** shows your avatar and is where Auto sync, Theme, display name and Admin live. Tabs are 56 px tall.
+- Between 769 and 900 px (small desktop windows) the desktop top bar stays, with a ☰ dropdown for the page links and the dark toggle.
 - The sidebar is a **drawer**: closed by default, opened with the `❯` tab at the left edge, closed again after picking an item. Content has extra left padding to clear that tab.
 - Tap targets are at least 40–44 px; inputs inside editors use 16 px text so iOS does not zoom.
 - Tables (Revision, Sharing) become stacked rows or scroll sideways.
@@ -92,7 +102,7 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 ## 7. Theming
 
 - Colours are CSS variables on `:root` (light) and overridden under `.app-shell-dark` (dark) in `src/index.css`. New UI must use the variables (`--panel-bg`, `--panel-border`, `--lessons-text`, `--lessons-content-bg`, `--modal-*`, `--toolbar-btn-*`) and never hard-code colours, except status colours (red errors, amber warnings, green correct).
-- Toggles use the `.toggle-track` switch component.
+- Toggles use the `.toggle-track` switch component. Theme choice is `Light | Dark | Device` (`utils/themePreference.ts`); Device follows the system setting live.
 
 ## 8. Reusable patterns
 
@@ -104,7 +114,9 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 | Icon button | `.icon-btn` |
 | Dialog buttons | `.modal-btn-cancel`, `.modal-btn-save`, `.ce-danger` for destructive |
 | Text inputs | `.modal-input`, labels `.modal-label` |
-| Dropdown menus | workspace and account menus close on outside click |
+| Dropdown menus | the workspace menu closes on outside click |
+| Radio picking cards (icon, label underneath) | `.me-theme` / `.me-theme--selected` |
+| Avatar | `components/Avatar.tsx` (emoji, picture or person outline) |
 | Tabs in editors | `.ce-tabs` / `.ce-tab` |
 | Inline notices | `.ce-notice` (amber, dismissible) above lesson/test content after a partly failed save |
 | Kebab / action menu | `PopoverMenu` (`align="right"`, `closeOnSelect`) + `.menu-list-item`; rules: `docs/UI-UX-RULES.md` section 11 |

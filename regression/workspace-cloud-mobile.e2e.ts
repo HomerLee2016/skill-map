@@ -5,6 +5,7 @@
 // Usage: VITE_SUPABASE_URL=http://fake.supabase.test VITE_SUPABASE_ANON_KEY=anon npx vite --host 127.0.0.1 --port 4173
 //        npx tsx regression/workspace-cloud-mobile.e2e.ts [baseUrl] [screenshotDir]
 import { chromium, devices, type Page } from 'playwright';
+import { openPageByName, pressSync } from './nav';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { zipSync, strToU8 } from 'fflate';
 import { tmpdir } from 'node:os';
@@ -136,9 +137,7 @@ async function openMenu(page: Page) {
 }
 
 async function nav(page: Page, label: string, mobile: boolean) {
-  if (mobile) await page.locator('.top-bar-hamburger').click();
-  await page.locator('button.top-bar-link', { hasText: label }).click();
-  await page.waitForTimeout(400);
+  await openPageByName(page, label);
 }
 
 function writeFolder(root: string, name: string, lesson: string, test: string) {

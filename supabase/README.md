@@ -10,6 +10,7 @@ A signed-in user has many workspaces (one per local folder). `workspaces(user_id
 | `roadmaps` | `(user_id, workspace_key, id)` | roadmap YAML |
 | `workspace_structures` | `(user_id, workspace_key, kind)` | folder trees (`lessons`, `tests`) |
 | `revision_records` | `(user_id, workspace_key, hash)` | per-question progress (stars = `proficiency`) |
+| `user_profiles` | `user_id` | display name and avatar (read by every signed-in user, written by its owner) |
 | `shared_workspaces` | `id` (unique `(owner_id, source_workspace_key)`) | Sharing hub snapshots (see below) |
 
 `updated_at` is set by a trigger. Size caps are check constraints. Migrations are idempotent.
@@ -27,6 +28,10 @@ Run it before deploying the frontend: the new frontend no longer sends `workspac
 
 Run after the two migrations above (`20261027000000`, `20261027010000`): paste `migrations/20261027020000_workspace_key.sql` into the SQL Editor and click **Run**. Re-running is safe. Existing rows move to a `legacy` workspace; the app re-uploads each workspace's content from its folder and moves legacy revision records into the workspace whose tests they belong to the first time that workspace syncs.
 
+## User profiles migration
+
+Run `migrations/20261128000000_user_profiles.sql` in the SQL Editor (safe to re-run). It creates `user_profiles(user_id, display_name, avatar, updated_at)` with RLS: every signed-in user may read (names are shown to others), only the owner may insert/update/delete. `avatar` is `emoji:<emoji>` or a `data:image/jpeg;base64,…` picture the app shrinks to 720×720 first (column limit 400,000 characters). The Sharing hub reads the owner's current `display_name` from here and shows it instead of the `shared_workspaces.owner_label` stored at publish time, so renaming updates older shares. `owner_label` is still written on publish (the current name) as the fallback for owners without a profile. The app works without this script, but saving the Me page then fails with a message and shares keep their stored label.
+
 ## Sharing hub migration
 
 Run after the migrations above: paste `migrations/20261114000000_sharing_hub.sql` into the SQL Editor and click **Run**. Re-running is safe. It creates `shared_workspaces` with RLS **and** the table grants (`grant select, insert, update, delete ... to authenticated`; without grants PostgREST answers 403 even when the policies are right).
@@ -34,7 +39,7 @@ Run after the migrations above: paste `migrations/20261114000000_sharing_hub.sql
 - A row is a snapshot: `content` (jsonb) holds the lessons, tests, roadmaps and folder trees the owner ticked when publishing. Revision records are never included. Publishing again overwrites the row; unpublishing deletes it.
 - Read: every **signed-in** user (`using (true)`). Insert/update/delete: the owner only (`owner_id = auth.uid()`). `anon` has no access. To let signed-out visitors browse too, add `grant select on public.shared_workspaces to anon;` and a select policy `to anon using (true)` (cloning still needs sign-in).
 - The list screen selects every column except `content`; the content is fetched on preview or clone.
-- Owners choose the name shown to others (`owner_label`); the email is never stored in the row.
+- The name shown to others comes from the owner's profile (`user_profiles.display_name`, with `owner_label` as the fallback stored at publish time); the email is never stored in the row.
 - Cloning is done by the browser: it reads the snapshot, cleans it (`sanitizeSharedContent`: ids, markdown, quiz shape, roadmap fields and links), and writes a new workspace `shared-<random>` into the cloner's own tables. No function and no service role key are involved. Lesson markdown is sanitised again when rendered.
 - Size caps: 5 MB per snapshot, 500 items per kind.
 

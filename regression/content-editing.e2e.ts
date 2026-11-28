@@ -4,6 +4,7 @@
 // Usage: VITE_SUPABASE_URL=http://fake.supabase.test VITE_SUPABASE_ANON_KEY=anon npx vite --host 127.0.0.1 --port 4173
 //        SHOTS=/some/dir npx tsx regression/content-editing.e2e.ts [baseUrl]
 import { chromium, devices, type BrowserContext, type Page } from 'playwright';
+import { openPageByName, pressSync } from './nav';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -140,16 +141,11 @@ async function selectOnPc(page: Page, name: string) {
 const shot = async (page: Page, dir: string, file: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${dir}-${file}.png` }); };
 
 async function go(page: Page, label: string, mobile: boolean) {
-  const link = page.locator('button.top-bar-link', { hasText: label });
-  if (mobile && !(await link.isVisible())) await page.locator('.top-bar-hamburger').click();
-  await link.click();
-  await page.waitForTimeout(500);
+  await openPageByName(page, label);
 }
 
 async function syncNow(page: Page, mobile: boolean) {
-  if (mobile) await page.locator('.top-bar-hamburger').click();
-  else if (!(await page.locator('button:visible', { hasText: /^Sync now$/ }).count())) await page.locator('.top-bar-user-icon').click();
-  await page.locator('button:visible', { hasText: /^Sync now$/ }).first().click();
+  await pressSync(page);
   await page.waitForTimeout(2500);
 }
 

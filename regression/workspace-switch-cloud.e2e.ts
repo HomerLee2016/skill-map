@@ -5,6 +5,7 @@
 // Usage: VITE_SUPABASE_URL=http://fake.supabase.test VITE_SUPABASE_ANON_KEY=anon npx vite --host 127.0.0.1 --port 4173
 //        npx tsx regression/workspace-switch-cloud.e2e.ts [baseUrl] [screenshotDir]
 import { chromium, type Page } from 'playwright';
+import { openPageByName, pressSync } from './nav';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -132,7 +133,7 @@ async function settle(page: Page) {
 }
 
 async function openPage(page: Page, nav: string) {
-  await page.locator('button.top-bar-link', { hasText: nav }).click();
+  await openPageByName(page, nav);
   await page.waitForTimeout(400);
 }
 

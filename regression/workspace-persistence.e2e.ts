@@ -4,6 +4,7 @@
 //
 // Usage: start the dev server, then `npx tsx regression/workspace-persistence.e2e.ts [baseUrl]`
 import { chromium, type BrowserContext, type Page } from 'playwright';
+import { openPageByName, pressSync } from './nav';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -58,8 +59,7 @@ async function label(page: Page) {
 }
 
 async function openPage(page: Page, nav: string) {
-  await page.locator('button.top-bar-link', { hasText: nav }).click();
-  await page.waitForTimeout(400);
+  await openPageByName(page, nav);
 }
 
 async function pageText(page: Page) {

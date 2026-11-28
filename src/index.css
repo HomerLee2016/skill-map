@@ -415,8 +415,38 @@ body, html, #root {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  order: 4;
+}
+
+/* Sync and Me icons, right of the workspace pill */
+.top-bar-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   order: 3;
 }
+
+.top-bar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--topbar-link);
+  cursor: pointer;
+}
+
+.top-bar-icon-btn:hover { background: var(--topbar-link-active-bg); color: var(--topbar-link-active-text); }
+.top-bar-icon-btn:disabled { cursor: default; }
+.top-bar-me--active { box-shadow: 0 0 0 2px var(--topbar-link-active-text); }
+.top-bar-sync--error { color: #ef4444; }
+.top-bar-sync--spinning svg { animation: top-bar-spin 1s linear infinite; }
+@keyframes top-bar-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .top-bar-sync--spinning svg { animation-duration: 3s; } }
 
 .top-bar-theme {
   display: inline-flex;
@@ -1898,66 +1928,6 @@ body, html, #root {
 .row h1, .row p {
   margin: 0;
 }
-.top-bar-user {
-  position: relative;
-}
-
-.top-bar-user-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.top-bar-user-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 220px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--topbar-bg);
-  border: 1px solid var(--topbar-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.top-bar-user-menu--closed {
-  display: none;
-}
-
-.top-bar-user-menu-title {
-  font-size: 11px;
-  color: var(--topbar-link);
-}
-
-.top-bar-user-menu-sync-status {
-  padding: 0 8px;
-  font-size: 11px;
-  color: var(--topbar-link);
-}
-
-.top-bar-user-menu-email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.top-bar-user-menu-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-
 .sync-conflict-sides {
   display: flex;
   gap: 16px;

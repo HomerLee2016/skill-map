@@ -4,6 +4,7 @@
 // Usage: VITE_SUPABASE_URL=http://fake.supabase.test VITE_SUPABASE_ANON_KEY=anon npx vite --host 127.0.0.1 --port 4173
 //        npx tsx regression/sync-new-test-to-phone.e2e.ts [baseUrl]
 import { chromium, devices, type Page } from 'playwright';
+import { openPageByName, pressSync } from './nav';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -128,24 +129,17 @@ async function openMenu(page: Page) {
 }
 
 async function nav(page: Page, label: string, mobile: boolean) {
-  if (mobile) await page.locator('.top-bar-hamburger').click();
-  await page.locator('button.top-bar-link', { hasText: label }).click();
-  await page.waitForTimeout(400);
+  await openPageByName(page, label);
 }
 
 
 async function syncNow(page: Page, mobile: boolean) {
-  if (mobile) await page.locator('.top-bar-hamburger').click();
-  else await page.locator('.top-bar-user-icon').click();
-  await page.getByRole('menuitem', { name: /Sync now/ }).or(page.locator('button', { hasText: /^Sync now$/ })).first().click();
+  await pressSync(page);
   await page.waitForTimeout(2500);
 }
 
 async function openTests(page: Page, mobile: boolean) {
-  const link = page.locator('button.top-bar-link', { hasText: 'Tests' });
-  if (mobile && !(await link.isVisible())) await page.locator('.top-bar-hamburger').click();
-  await link.click();
-  await page.waitForTimeout(500);
+  await openPageByName(page, 'Tests');
 }
 
 async function run() {

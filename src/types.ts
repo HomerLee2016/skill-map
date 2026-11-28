@@ -31,4 +31,4 @@ export interface SavedRoadmap {
   yaml: string;
 }
 
-export type PageId = 'roadmap' | 'lessons' | 'tests' | 'revision' | 'sharing' | 'admin';
+export type PageId = 'roadmap' | 'lessons' | 'tests' | 'revision' | 'sharing' | 'me' | 'admin';
