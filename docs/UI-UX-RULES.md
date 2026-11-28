@@ -71,14 +71,22 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 - Keep file inputs and dialogs **outside** the menu panel, because the panel unmounts when it closes.
 - When a mode needs its own buttons (e.g. selecting rows to remove), swap them into the kebab's spot instead of adding a second toolbar.
 
-## 12. QA before you say "done"
-- **Review all UI/UX while you test, not just the part you changed.** Every screen, menu and dialog you open on the way (nav, sidebar, the page around your change, dialogs you trigger) gets checked against sections 0 to 10: blue buttons, red use, naming, spacing, colours, phone tap targets, empty/error text. Fix what you find in the same PR (spacing, casing, alignment, colours, tap targets); do not ask first. Larger redesigns go in your reply as a proposal. Then tell the user what you changed and that it looks right.
-- Open and read **every** screenshot: desktop + phone, light + dark. Say what looks off, even if minor.
-- Cover more than the resting page: menu open, selection mode, dialogs, empty and error states.
+## 12. UI change flow and QA
+Follow these steps in order for every UI change. Keep it to **one PR** unless the user asks to split.
+
+1. **Plan.** Read sections 0 to 11. Grep for an existing component or class before inventing one (e.g. `PopoverMenu`, `icon-btn`, `modal-*`).
+2. **Change.** Update `docs/UI-UX.md` in the same PR. If you rename a label, grep `src`, `regression` (e2e) and `docs` for the old text and update every hit.
+3. **Check.** `npx tsc -b`, `npm test`, `npx oxlint` (warnings that were already there are fine). Say if you could not run e2e.
+4. **Capture.** Run the app and take screenshots: desktop (1280) and phone (390), light and dark, and the states, not only the resting page: menu open, selection mode, dialogs, empty and error states.
+5. **Review all UI/UX you see, not just your change.** Open and read **every** screenshot, plus every screen, menu and dialog you pass through, against sections 0 to 10: blue buttons, red use, naming, spacing, colours, alignment, phone tap targets, empty and error text.
+6. **Fix, then re-capture.** Fix what you find in the same PR (spacing, casing, alignment, colours, tap targets); do not ask first. Larger redesigns go in your reply as a proposal. Repeat steps 4 to 6 until nothing looks off.
+7. **Push.** Commit, check against `origin/main` (`git merge-tree --write-tree origin/main HEAD`), push, then watch CI.
+8. **Report.** Attach the screenshots in the Claude thread first (copy them to `/mnt/project-files/qa-screenshots/<topic>/`, never into the repo), then a short point-form summary: what changed, test results, and anything you did not check.
+
+Things that bit us before:
 - Phone: scroll wide tables sideways. Only the table scrolls; the card header and its actions stay put.
 - Wait for transitions to finish before capturing (a button mid-fade looks disabled).
-- Recipe (Playwright, pre-installed Chromium):
+- Screenshot recipe (Playwright, pre-installed Chromium at `/opt/pw-browsers/chromium`):
   - dark mode is a toggle (`label.top-bar-theme input`), not `prefers-color-scheme`;
   - on phone, page links and the toggle are inside the ☰ menu (`button[aria-label=Menu]`, then `button.top-bar-link`);
   - seed Revision data by importing a JSON file (`{ "version": 1, "records": [...] }`) through the file input with `accept="application/json"`.
-- Reply with what you checked and what you did not.

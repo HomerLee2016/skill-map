@@ -12,6 +12,6 @@ Quick checklist:
 - CSS variables only; sentence-case verb-first labels; Remove vs Delete used consistently.
 - Spacing on the 4/8/12/16/24 scale.
 
-QA (rules section 12): review all UI/UX you pass through while testing, not just your change, and fix what is off yourself (small things in the same PR, bigger redesigns as a proposal) rather than asking; read every screenshot, desktop + phone, light + dark; test menu open, selection mode, phone sideways scroll and post-transition states; show screenshots in the Claude thread (never commit them); say what you did not check.
+Flow (rules section 12): plan and reuse components, change code and `docs/UI-UX.md`, grep old label text in `src`/`regression`/`docs`, run tsc + tests, capture desktop/phone x light/dark and the interactive states, read every screenshot and review all UI you pass through, fix findings yourself and re-capture, push one PR, then reply with screenshots first and a point-form summary (screenshots go in the thread, never the repo; say what you did not check).
 
 Update `docs/UI-UX.md` when a page, menu or modal changes.
