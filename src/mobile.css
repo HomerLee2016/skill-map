@@ -273,11 +273,6 @@
     overflow-x: auto;
   }
 
-  .summary-table-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
   .summary-highlight {
     flex-wrap: wrap;
   }
@@ -326,6 +321,8 @@
   .sharing-cell-votes, .sharing-cell-actions { flex: 1 1 100%; margin-top: 4px; }
   .sharing-row-actions .toolbar-btn, .sharing-row-actions .modal-btn-cancel { flex: 1; min-height: 40px; }
   .popover-panel { left: 0; }
+  .popover-panel--right { left: auto; right: 0; }
+  .menu-list-item { min-height: 44px; }
   .sharing-checklist-items { max-height: 200px; }
   .merge-dialog .modal-actions { flex-direction: column-reverse; }
   .merge-dialog .modal-actions .toolbar-btn, .merge-dialog .modal-actions .modal-btn-cancel { width: 100%; min-height: 40px; }

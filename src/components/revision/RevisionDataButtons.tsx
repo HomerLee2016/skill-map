@@ -2,22 +2,53 @@ import { useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { clearLocalRevisionData, exportRevisionData, importRevisionData } from '../../services/revisionDb';
 import { formatRevisionTimestamp } from '../../utils/proficiency';
+import { PopoverMenu } from '../sharing/PopoverMenu';
 import { ClearLocalRevisionDialog } from './ClearLocalRevisionDialog';
 
-export function RevisionDataButtons({ onImported, recordCount }: { onImported: () => Promise<void>; recordCount: number }) {
+const KebabIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+);
+
+/** Kebab menu of the Learnt Summary card: remove records, import, export, clear local data. */
+export function RevisionDataButtons({ onImported, recordCount, onStartRemove }: { onImported: () => Promise<void>; recordCount: number; onStartRemove: () => void }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const { user } = useAuth();
   const [confirmingClear, setConfirmingClear] = useState(false);
 
+  const exportData = async () => {
+    try {
+      const data = await exportRevisionData();
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `revision-data-${formatRevisionTimestamp()}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error(error);
+      window.alert('Failed to export revision data.');
+    }
+  };
+
   return (
     <>
-      <button
-        type="button"
-        className="toolbar-btn"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        Import Revision Data
-      </button>
+      <PopoverMenu label="More actions" icon={<KebabIcon />} align="right" closeOnSelect>
+        <div className="menu-list">
+          <button type="button" className="menu-list-item" disabled={recordCount === 0} onClick={onStartRemove}>Remove records</button>
+          <button type="button" className="menu-list-item" onClick={() => fileInputRef.current?.click()}>Import revision data</button>
+          <button type="button" className="menu-list-item" onClick={() => { void exportData(); }}>Export revision data</button>
+          <button
+            type="button"
+            className="menu-list-item"
+            disabled={recordCount === 0}
+            title="Delete this device's revision records for the open workspace (the cloud copy is not changed)"
+            onClick={() => setConfirmingClear(true)}
+          >
+            Clear local data
+          </button>
+        </div>
+      </PopoverMenu>
       <input
         ref={fileInputRef}
         type="file"
@@ -39,35 +70,6 @@ export function RevisionDataButtons({ onImported, recordCount }: { onImported: (
           }
         }}
       />
-      <button
-        type="button"
-        className="toolbar-btn"
-        onClick={async () => {
-          try {
-            const data = await exportRevisionData();
-            const blob = new Blob([data], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `revision-data-${formatRevisionTimestamp()}.json`;
-            link.click();
-            URL.revokeObjectURL(url);
-          } catch (error) {
-            console.error(error);
-            window.alert('Failed to export revision data.');
-          }
-        }}>
-        Export Revision Data
-      </button>
-      <button
-        type="button"
-        className="toolbar-btn"
-        disabled={recordCount === 0}
-        title="Delete this device's revision records for the open workspace (the cloud copy is not changed)"
-        onClick={() => setConfirmingClear(true)}
-      >
-        Clear local data
-      </button>
       {confirmingClear ? (
         <ClearLocalRevisionDialog
           recordCount={recordCount}

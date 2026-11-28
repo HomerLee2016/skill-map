@@ -7,10 +7,14 @@ interface PopoverMenuProps {
   /** Small number on the icon, e.g. how many filters are on. 0 or undefined hides it. */
   badge?: number;
   children: ReactNode;
+  /** Which edge of the button the panel lines up with. Use "right" for a button at the right edge of a card. */
+  align?: 'left' | 'right';
+  /** Close the panel after a button inside it is clicked (for action lists). */
+  closeOnSelect?: boolean;
 }
 
 /** An icon button that opens a small panel under it; closes on outside click or Escape. */
-export function PopoverMenu({ label, icon, badge, children }: PopoverMenuProps) {
+export function PopoverMenu({ label, icon, badge, children, align = 'left', closeOnSelect = false }: PopoverMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -34,7 +38,16 @@ export function PopoverMenu({ label, icon, badge, children }: PopoverMenuProps) 
         {icon}
         {badge ? <span className="icon-badge" aria-label={`${badge} active`}>{badge}</span> : null}
       </button>
-      {open ? <div className="popover-panel" role="group" aria-label={label}>{children}</div> : null}
+      {open ? (
+        <div
+          className={align === 'right' ? 'popover-panel popover-panel--right' : 'popover-panel'}
+          role="group"
+          aria-label={label}
+          onClick={closeOnSelect ? (event) => { if ((event.target as HTMLElement).closest('button')) setOpen(false); } : undefined}
+        >
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }
