@@ -23,12 +23,12 @@ test('E-01 the Lessons sidebar has one title, a ⋮ menu and no icon-button row'
   await expect(panel.locator('.tree-section-header')).toHaveCount(0);
   await expect(panel.locator('.tree-add-folder, .tree-assign-item')).toHaveCount(0);
   await panel.getByRole('button', { name: /folder actions/ }).click();
-  await expect(panel.locator('.menu-list-item')).toHaveText(['Add folder', 'Manage lesson', 'Collapse all folders', 'Expand all folders']);
+  await expect(panel.locator('.menu-list-item')).toHaveText(['Add folder', 'Manage lesson']);
   await page.keyboard.press('Escape');
   await expect(panel.locator('.menu-list-item')).toHaveCount(0);
 });
 
-test('E-02 Collapse all and Expand all in the ⋮ menu fold the folder tree', async ({ page }) => {
+test('E-02 The Collapse all and Expand all icons fold the folder tree', async ({ page }) => {
   await openApp(page);
   await goTo(page, 'Lessons');
   await openSidebar(page);
@@ -36,10 +36,8 @@ test('E-02 Collapse all and Expand all in the ⋮ menu fold the folder tree', as
   const items = panel.locator('button.lessons-item');
   await expect(items.first()).toBeVisible();
   const open = await items.count();
-  await panel.getByRole('button', { name: /folder actions/ }).click();
   await panel.getByRole('button', { name: 'Collapse all folders' }).click();
   await expect.poll(() => items.count()).toBeLessThan(open);
-  await panel.getByRole('button', { name: /folder actions/ }).click();
   await panel.getByRole('button', { name: 'Expand all folders' }).click();
   await expect.poll(() => items.count()).toBe(open);
 });
@@ -62,7 +60,7 @@ test('F-01 the Tests sidebar has one title and the same ⋮ menu', async ({ page
   await expect(panel.locator('.sidebar-title')).toHaveText('Tests');
   await expect(panel.locator('.tree-section-header')).toHaveCount(0);
   await panel.getByRole('button', { name: /folder actions/ }).click();
-  await expect(panel.locator('.menu-list-item')).toHaveText(['Add folder', 'Manage test', 'Collapse all folders', 'Expand all folders']);
+  await expect(panel.locator('.menu-list-item')).toHaveText(['Add folder', 'Manage test']);
 });
 
 test('F-02 answering right shows green, then Next Question is the single primary button', async ({ page }) => {
