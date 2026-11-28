@@ -89,3 +89,6 @@
   .ce-confirm .modal-actions button { width: 100%; min-height: 44px; }
   .ce-conflict-actions .toolbar-btn { flex: 1 1 100%; min-height: 44px; }
 }
+
+/* Lesson page: the icons share the title's row (the lesson's own # heading is the title) */
+.lessons-content > .ce-content-actions { float: right; flex-wrap: nowrap; margin: 0 0 8px 12px; }

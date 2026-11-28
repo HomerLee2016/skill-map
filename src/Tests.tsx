@@ -13,7 +13,7 @@ import { collectTreeIds, resolveStructureTree } from './utils/folderStructure';
 import { CategorySection } from './components/Sidebar/CategorySection';
 import { ContentTreeSidebar } from './components/Sidebar/ContentTreeSidebar';
 import { TreeActionModal } from './components/Sidebar/TreeActionModal';
-import { TreeGlobalActions } from './components/Sidebar/TreeGlobalActions';
+import { LocalWorkspaceHelp } from './components/help/LocalWorkspaceHelp';
 import { useExpandCollapseState } from './hooks/useExpandCollapseState';
 import { useAudioAutoAdvance } from './hooks/useAudioAutoAdvance';
 import AnswerQuestion from './components/AnswerQuestion';
@@ -271,12 +271,8 @@ function Tests({ selectedTestId, onSelectedTestIdChange }: TestsProps) {
         </div>
         <div className="ce-sidebar-actions">
           <button type="button" className="toolbar-btn ce-btn" onClick={() => setEditor('new')} disabled={editBlockedReason !== null} title={editBlockedReason ?? 'Add a test'}>＋ Add test</button>
-          {editBlockedReason ? <p className="ce-hint">{editBlockedReason}</p> : null}
+          <LocalWorkspaceHelp />
         </div>
-        <TreeGlobalActions onExpandAll={expandAll} onCollapseAll={collapseAll} />
-        <p className="tree-structure-hint">
-          Folders are stored in <code>src/data/tests/structure.yaml</code>
-        </p>
         {structureError && <p className="tree-error">{structureError}</p>}
         <TreeActionModal
           isOpen={modalState.open}
@@ -291,6 +287,8 @@ function Tests({ selectedTestId, onSelectedTestIdChange }: TestsProps) {
           title="Tests"
           onAddFolder={() => handleAddFolder('new_tests')}
           onAssignItem={() => handleAssignItem('new_tests')}
+          onExpandAll={expandAll}
+          onCollapseAll={collapseAll}
         >
           <ContentTreeSidebar
             tree={newTestsTree}
