@@ -63,7 +63,8 @@
     flex-shrink: 0;
     background: var(--topbar-bg);
     border-top: 1px solid var(--topbar-border);
-    padding-bottom: env(safe-area-inset-bottom);
+    /* Needs viewport-fit=cover in index.html; keeps tabs clear of the rounded corners and home indicator. */
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     z-index: 50;
   }
   .mobile-nav-tab {
