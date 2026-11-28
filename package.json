@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "npx tsx test-wrapper.ts",
+    "test:e2e": "playwright test",
     "dev:custom": "vite --host 127.0.0.1 --port 4173"
   },
   "dependencies": {

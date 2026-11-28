@@ -212,3 +212,9 @@ Correct answers advance proficiency within a stage (e.g. `1.1` → `1.2`). Incor
 - YAML for roadmap and test content parsing
 - Oxlint for linting
 - Playwright for browser regression tests
+
+## Automated tests
+
+- `npm test`: unit tests (2 in parallel).
+- `npm run test:e2e`: Playwright UI/UX suite in `e2e/` (desktop and phone, light and dark; tablet for the hamburger). It builds the app and talks to an in-memory fake Supabase (`e2e/support/fakeBackend.ts`), so it needs no network or accounts. First time: `npx playwright install chromium`.
+- CI runs lint, unit tests, build, then the Playwright suite in one job; a failure stops the pipeline and the report and traces are uploaded as an artifact.

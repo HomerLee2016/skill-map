@@ -151,6 +151,7 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
             <input
               ref={fileRef}
               type="file"
+              aria-label="Upload avatar picture"
               accept="image/*"
               className="visually-hidden-input"
               onChange={(event) => { void handleUpload(event.target.files?.[0]); event.target.value = ''; }}

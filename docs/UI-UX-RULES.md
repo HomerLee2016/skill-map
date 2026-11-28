@@ -79,6 +79,8 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 - An entry point for a rare role (Admin) is a row on Me, shown only to that role.
 
 ## 13. UI change flow and QA
+
+Run `npm run test:e2e` after any UI change and add or update a spec in `e2e/` for new behaviour (rules in section 12 are covered by `e2e/audit.spec.ts`).
 Follow these steps in order for every UI change. Keep it to **one PR** unless the user asks to split.
 
 1. **Plan.** Read sections 0 to 12. Grep for an existing component or class before inventing one (e.g. `PopoverMenu`, `icon-btn`, `modal-*`).
