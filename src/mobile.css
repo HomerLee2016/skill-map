@@ -270,6 +270,9 @@
 
   .summary-table-wrapper {
     padding: 14px;
+  }
+
+  .summary-table-scroll {
     overflow-x: auto;
   }
 

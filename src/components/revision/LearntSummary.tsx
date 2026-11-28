@@ -96,6 +96,7 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
             <h1>{completedRows.length}</h1> <p>{completedRows.length !== 1 ? 'questions' : 'question'}</p>
           </div>
         </div>
+        <div className="summary-table-scroll">
         <table className="summary-table">
           <thead>
             <tr>
@@ -139,6 +140,7 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
             ))}
           </tbody>
         </table>
+        </div>
       </div>
       {confirming ? (
         <RemoveRecordsDialog
