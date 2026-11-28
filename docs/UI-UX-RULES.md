@@ -73,6 +73,7 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 
 ## 12. Navigation, phone bottom bar and Me
 - Phone (≤ 768 px) navigates with a **bottom bar of at most five tabs**: icon (24 px, stroke 2) with a label underneath, 56 px tall, active tab blue (icon pill + bold label). Group related pages in one tab with a segmented switch (Study = Lessons | Tests) instead of adding a sixth tab.
+- **Safe area:** `index.html` keeps `viewport-fit=cover`, so iOS reports `env(safe-area-inset-*)`. Anything fixed to a screen edge (bottom bar, full-screen dialogs, modal overlays) adds that inset as padding, so rounded corners and the home indicator never cut text. Test with CDP `Emulation.setSafeAreaInsetsOverride` (`e2e/safe-area.spec.ts`).
 - The phone top bar keeps only brand, workspace and one icon-only action (Sync). Settings and account things live on the **Me** tab, not in a menu.
 - Desktop keeps the top bar links; below 900 px they fold into a ☰ dropdown. Desktop has no bottom bar. Both reach Me (desktop: avatar button).
 - Pick-one settings with few choices (theme) use **radio cards**: icon with the label underneath, selected card blue-bordered. A person's name and avatar are set once on Me and read everywhere else; never ask for a name inside another dialog.

@@ -348,7 +348,7 @@ body, html, #root {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 16px;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   height: 48px;
   background: var(--topbar-bg);
   color: var(--topbar-text);
@@ -1681,7 +1681,7 @@ body, html, #root {
   justify-content: center;
   z-index: 2147483647;
   isolation: isolate;
-  padding: 20px;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
 }
 
 .modal-dialog {
