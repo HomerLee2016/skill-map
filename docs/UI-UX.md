@@ -104,6 +104,11 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 - Colours are CSS variables on `:root` (light) and overridden under `.app-shell-dark` (dark) in `src/index.css`. New UI must use the variables (`--panel-bg`, `--panel-border`, `--lessons-text`, `--lessons-content-bg`, `--modal-*`, `--toolbar-btn-*`) and never hard-code colours, except status colours (red errors, amber warnings, green correct).
 - Toggles use the `.toggle-track` switch component. Theme choice is `Light | Dark | Device` (`utils/themePreference.ts`); Device follows the system setting live.
 
+### App icon
+- One navy tile (`#0f172a`) with a white globe, open book and an S on the left page. Single colour on purpose.
+- Files in `public/`: `icon.svg` (full detail master, keep it as the source), `favicon.svg` (simplified, bolder, for browser tabs), `favicon-32.png`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `manifest.webmanifest`. Linked from `index.html`; covered by `e2e/app-icon.spec.ts`.
+- To change the design: edit `icon.svg` and `favicon.svg`, then re-export the PNGs (square, full-bleed: iOS and Android round the corners themselves).
+
 ## 8. Reusable patterns
 
 | Pattern | Class / component |
