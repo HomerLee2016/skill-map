@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { UserMenu } from './UserMenu';
+import { MeButton, SyncButton } from './TopBarAccount';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 import type { PageId } from '../types';
 import { handleWorkspaceTriggerClick } from './workspaceTrigger';
@@ -70,8 +70,19 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
       }
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsWorkspaceMenuOpen(false);
+        setIsNavOpen(false);
+      }
+    };
+
     document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleSelectWorkspace = async () => {
@@ -281,6 +292,10 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
           }}
         />
       ) : null}
+      <div className="top-bar-account">
+        <SyncButton />
+        <MeButton currentPage={currentPage} onNavigate={onNavigate} />
+      </div>
       <div id="top-bar-menu" className={isNavOpen ? 'top-bar-menu top-bar-menu--open' : 'top-bar-menu'}>
         <nav className="top-bar-nav">
           {(isAdmin ? [...NAV_ITEMS, ADMIN_NAV_ITEM] : NAV_ITEMS).map((item) => (
@@ -297,10 +312,9 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
             </button>
           ))}
         </nav>
-      <div className="top-bar-actions">
-        <UserMenu />
-        {darkModeToggle('top-bar-theme')}
-      </div>
+        <div className="top-bar-actions">
+          {darkModeToggle('top-bar-theme')}
+        </div>
       </div>
     </header>
   );

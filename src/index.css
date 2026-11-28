@@ -415,8 +415,38 @@ body, html, #root {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  order: 4;
+}
+
+/* Sync and Me icons, right of the workspace pill */
+.top-bar-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   order: 3;
 }
+
+.top-bar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--topbar-link);
+  cursor: pointer;
+}
+
+.top-bar-icon-btn:hover { background: var(--topbar-link-active-bg); color: var(--topbar-link-active-text); }
+.top-bar-icon-btn:disabled { cursor: default; }
+.top-bar-me--active { box-shadow: 0 0 0 2px var(--topbar-link-active-text); }
+.top-bar-sync--error { color: #ef4444; }
+.top-bar-sync--spinning svg { animation: top-bar-spin 1s linear infinite; }
+@keyframes top-bar-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .top-bar-sync--spinning svg { animation-duration: 3s; } }
 
 .top-bar-theme {
   display: inline-flex;
@@ -648,34 +678,6 @@ body, html, #root {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.tree-assign-item {
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--sidebar-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--lessons-text);
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.tree-add-folder {
-  width: 26px;
-  height: 26px;
-  margin-right: 8px;
-  border: 1px solid var(--sidebar-border);
-  border-radius: 6px;
-  background: var(--node-link-bg);
-  color: var(--node-link-text);
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  flex-shrink: 0;
 }
 
 .tree-section-body {
@@ -1297,6 +1299,10 @@ body, html, #root {
   margin-bottom: 10px;
 }
 
+/* Title row with a ⋮ menu at the right (Lessons, Tests). */
+.sidebar-header:has(.popover-menu) { display: flex; align-items: center; justify-content: space-between; }
+.sidebar-header:has(.popover-menu) .sidebar-title { margin-bottom: 0; }
+
 .sidebar-save-btn {
   width: 100%;
   margin-bottom: 10px;
@@ -1898,66 +1904,6 @@ body, html, #root {
 .row h1, .row p {
   margin: 0;
 }
-.top-bar-user {
-  position: relative;
-}
-
-.top-bar-user-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.top-bar-user-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 220px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--topbar-bg);
-  border: 1px solid var(--topbar-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.top-bar-user-menu--closed {
-  display: none;
-}
-
-.top-bar-user-menu-title {
-  font-size: 11px;
-  color: var(--topbar-link);
-}
-
-.top-bar-user-menu-sync-status {
-  padding: 0 8px;
-  font-size: 11px;
-  color: var(--topbar-link);
-}
-
-.top-bar-user-menu-email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.top-bar-user-menu-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-
 .sync-conflict-sides {
   display: flex;
   gap: 16px;
@@ -2173,3 +2119,15 @@ body, html, #root {
 .help-step h4 { margin: 0 0 4px; font-size: 15px; }
 .help-step p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
 .help-step img { display: block; max-width: 100%; border: 1px solid var(--panel-border); border-radius: 8px; }
+
+/* ⋮ menu in a sidebar title row: solid, tight list of actions. */
+.sidebar-header .popover-panel,
+.lessons-sidebar-header .popover-panel { width: 220px; gap: 2px; padding: 6px; background: var(--sidebar-bg); }
+.sidebar-header .menu-list-item,
+.lessons-sidebar-header .menu-list-item { white-space: nowrap; }
+@media (max-width: 768px) {
+  .sidebar-header .menu-list-item,
+  .lessons-sidebar-header .menu-list-item { padding: 12px; }
+}
+.tree-menu { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 768px) { .tree-menu .icon-btn { width: 44px; height: 44px; } }

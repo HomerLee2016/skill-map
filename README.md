@@ -111,7 +111,9 @@ If unset, CI uses dummy values so the build still passes and the keep-alive is s
 - `src/components/QuestionTracker.tsx` — question index indicators with sliding-window pagination
 - `src/components/SkillNode.tsx` — custom React Flow node with completion toggle, edit button, and navigation links
 - `src/components/Toolbar.tsx` — floating canvas toolbar (Auto-Align, Show/Hide Details, Add Node, Tips)
-- `src/components/TopBar.tsx` — header bar with tab navigation, workspace dropdown with revision badges, and dark mode toggle
+- `src/components/TopBar.tsx` — header bar with tab navigation, workspace dropdown with revision badges, Sync icon, Me button and dark mode toggle
+- `src/components/MobileNav.tsx` — phone bottom bar (Roadmap, Study, Revision, Share, Me) and the Lessons | Tests switch
+- `src/Me.tsx` — Me page: avatar, display name, auto sync, theme, Admin entry
 - `src/components/workspaceTrigger.ts` — workspace menu action handler
 - `src/components/Sidebar/` — collapsible sidebar shell, content tree sidebar, and roadmap sidebar
 
@@ -210,3 +212,9 @@ Correct answers advance proficiency within a stage (e.g. `1.1` → `1.2`). Incor
 - YAML for roadmap and test content parsing
 - Oxlint for linting
 - Playwright for browser regression tests
+
+## Automated tests
+
+- `npm test`: unit tests (2 in parallel).
+- `npm run test:e2e`: Playwright UI/UX suite in `e2e/` (desktop and phone, light and dark; tablet for the hamburger). It builds the app and talks to an in-memory fake Supabase (`e2e/support/fakeBackend.ts`), so it needs no network or accounts. First time: `npx playwright install chromium`.
+- CI runs lint, unit tests, build, then the Playwright suite in one job; a failure stops the pipeline and the report and traces are uploaded as an artifact.

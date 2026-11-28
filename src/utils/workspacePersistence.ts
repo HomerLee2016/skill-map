@@ -26,7 +26,12 @@ function resolveStorage(storage?: Storage | null): Storage | null {
     return null;
   }
 
-  return window.localStorage;
+  try {
+    return window.localStorage;
+  } catch {
+    // Storage blocked (private mode, site data off): behave as if nothing is saved.
+    return null;
+  }
 }
 
 export function readPersistedWorkspaceSelection(storage?: Storage | null): PersistedWorkspaceSelection | null {

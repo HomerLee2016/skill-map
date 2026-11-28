@@ -50,5 +50,24 @@ jobs:
       - name: Workspace persistence E2E
         run: |
           npx vite --host 127.0.0.1 --port 4173 --strictPort &
+          VITE_PID=$!
+          trap 'kill $VITE_PID 2>/dev/null || true; pkill -f "vite --host 127.0.0.1" || true' EXIT
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           npx tsx regression/workspace-persistence.e2e.ts http://127.0.0.1:4173/
+
+      # UI/UX regression suite. Runs only after lint, unit tests and the build passed (steps stop at the first failure).
+      - name: UI/UX Playwright suite
+        run: npm run test:e2e
+        env:
+          CI: 'true'
+
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            e2e-results/
+          retention-days: 7
+          if-no-files-found: ignore

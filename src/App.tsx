@@ -7,6 +7,12 @@ import Tests from './Tests';
 import Revision from './Revision';
 import Sharing from './Sharing';
 import Admin from './Admin';
+import Me from './Me';
+import { MobileNav, StudySwitch } from './components/MobileNav';
+import { SyncDialogs } from './components/SyncDialogs';
+import { CloudSyncProvider } from './contexts/CloudSyncContext';
+import { ProfileProvider } from './contexts/ProfileContext';
+import { isDarkTheme, readThemePreference, writeThemePreference, type ThemePreference } from './utils/themePreference';
 import { useIsAdmin } from './hooks/useIsAdmin';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { useWorkspace, WorkspaceProvider } from './contexts/WorkspaceContext';
@@ -19,7 +25,25 @@ function AppContent() {
   const isAdmin = useIsAdmin(user?.id ?? null);
   const [page, setPage] = useState<PageId>('roadmap');
   const [hasUnsavedRoadmapChanges, setHasUnsavedRoadmapChanges] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
+  const [themePreference, setThemePreference] = useState<ThemePreference>(readThemePreference);
+  const [deviceIsDark, setDeviceIsDark] = useState(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true);
+  const darkMode = isDarkTheme(themePreference, deviceIsDark);
+  // The phone's Study tab reopens whichever of Lessons or Tests was used last.
+  const [studyPage, setStudyPage] = useState<'lessons' | 'tests'>('lessons');
+  const changeTheme = (preference: ThemePreference) => {
+    writeThemePreference(preference);
+    setThemePreference(preference);
+  };
+  // The desktop toggle is a shortcut for choosing Light or Dark.
+  const setDarkMode = (value: boolean) => changeTheme(value ? 'dark' : 'light');
+
+  useEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query) return;
+    const onChange = (event: MediaQueryListEvent) => setDeviceIsDark(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
   const [selectedLessonId, setSelectedLessonId] = useState<string | undefined>();
   const [selectedTestId, setSelectedTestId] = useState<string | undefined>();
 
@@ -51,6 +75,7 @@ function AppContent() {
       if (!confirmLeave) return;
     }
 
+    if (nextPage === 'lessons' || nextPage === 'tests') setStudyPage(nextPage);
     setPage(nextPage);
   };
 
@@ -74,6 +99,7 @@ function AppContent() {
           isAdmin={isAdmin}
         />
         <FolderReconnectBanner />
+        <StudySwitch currentPage={page} onNavigate={handleNavigate} />
         <main className="app-main">
           <div
             className={page === 'roadmap' ? 'page-panel page-panel--active' : 'page-panel'}
@@ -113,6 +139,17 @@ function AppContent() {
           >
             <Sharing active={page === 'sharing'} />
           </div>
+          <div
+            className={page === 'me' ? 'page-panel page-panel--active' : 'page-panel'}
+            aria-hidden={page !== 'me'}
+          >
+            <Me
+              isAdmin={isAdmin}
+              themePreference={themePreference}
+              onThemePreferenceChange={changeTheme}
+              onNavigate={handleNavigate}
+            />
+          </div>
           {isAdmin ? (
             <div
               className={page === 'admin' ? 'page-panel page-panel--active' : 'page-panel'}
@@ -122,6 +159,8 @@ function AppContent() {
             </div>
           ) : null}
         </main>
+        <MobileNav currentPage={page} studyPage={studyPage} onNavigate={handleNavigate} />
+        <SyncDialogs />
       </div>
   );
 }
@@ -130,7 +169,11 @@ function App() {
   return (
     <AuthProvider>
     <WorkspaceProvider>
-      <AppContent />
+      <CloudSyncProvider>
+        <ProfileProvider>
+          <AppContent />
+        </ProfileProvider>
+      </CloudSyncProvider>
     </WorkspaceProvider>
     </AuthProvider>
   );

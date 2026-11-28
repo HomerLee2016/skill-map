@@ -40,7 +40,7 @@ src/
   main.tsx                 React entry
   App.tsx                  Page switching, dark mode, unsaved-roadmap guard, deep links
   Roadmap.tsx / Lessons.tsx / Tests.tsx / Revision.tsx   The four pages
-  components/              UI pieces (TopBar, AnswerQuestion, QuestionTracker, SkillNode, Sidebar/…)
+  components/              UI pieces (TopBar, MobileNav, AnswerQuestion, QuestionTracker, SkillNode, Sidebar/…)
     roadmap/               RoadmapCanvas (React Flow wrapper), YamlEditorPanel
     revision/              LearntSummary, RevisionSessionView, RevisionDataButtons
   hooks/                   Graph parse/serialise, graph edits, node editor, auto-layout, audio auto-advance, YAML sync, panel resize, revision data/session, workspace history

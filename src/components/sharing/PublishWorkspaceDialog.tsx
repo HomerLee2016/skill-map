@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useProfile } from '../../contexts/ProfileContext';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { supabase } from '../../lib/supabaseClient';
 import { fetchCloudWorkspace } from '../../services/cloudWorkspace';
@@ -39,7 +40,7 @@ export function PublishWorkspaceDialog({ options, published, tagSuggestions, onC
   const [customName, setCustomName] = useState<string | null>(null);
   const name = customName ?? published?.name ?? activeName;
   const [description, setDescription] = useState(published?.description ?? '');
-  const [ownerLabel, setOwnerLabel] = useState(published?.ownerLabel === 'Anonymous' ? '' : published?.ownerLabel ?? '');
+  const { shownName } = useProfile();
   const [tags, setTags] = useState<string[]>(published?.tags ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +76,7 @@ export function PublishWorkspaceDialog({ options, published, tagSuggestions, onC
         sourceWorkspaceKey: activeKey,
         name: name || activeName,
         description,
-        ownerLabel,
+        ownerLabel: shownName,
         tags,
         snapshot: buildSnapshot(content, selection),
       });
@@ -125,11 +126,7 @@ export function PublishWorkspaceDialog({ options, published, tagSuggestions, onC
             <TagInput tags={tags} onChange={setTags} suggestions={tagSuggestions} />
             <span className="sharing-muted">Short labels that help people find it, e.g. spanish, beginner.</span>
           </div>
-          <label className="modal-label">
-            Shown to others as
-            <input className="modal-input" value={ownerLabel} maxLength={100} onChange={(event) => setOwnerLabel(event.target.value)} placeholder="Anonymous" aria-label="Shown as" />
-            <span className="sharing-muted">Your email is never shown. Leave empty to appear as Anonymous.</span>
-          </label>
+          <p className="sharing-muted">Shown as <strong>{shownName}</strong>. Change your name and avatar in your profile; the latest name always shows. Your email is never shown.</p>
         </>
       ) : null}
       {error ? <p className="tree-error" role="alert">{error}</p> : null}

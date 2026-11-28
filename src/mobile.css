@@ -3,8 +3,10 @@
   :root {
     --sidebar-width: min(82vw, 320px);
   }
+}
 
-  /* Top bar: [☰] Skill Map ........ actions */
+/* Narrow top bar (tablet and phone): page links and the theme toggle fold into a ☰ dropdown. */
+@media (max-width: 900px) {
   .top-bar {
     position: relative;
     gap: 8px;
@@ -53,7 +55,6 @@
     white-space: nowrap;
   }
 
-  /* Everything but the brand collapses into the hamburger dropdown */
   .top-bar-menu {
     display: none;
     position: absolute;
@@ -96,12 +97,27 @@
     border-top: 1px solid var(--topbar-border);
   }
 
-  /* Workspace select stays in the top bar, right of the title */
+  .top-bar-theme {
+    order: 0;
+    justify-content: space-between;
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+
   .top-bar-workspace-pill {
     margin-left: auto;
     padding: 4px 10px;
     min-width: 0;
     max-width: 150px;
+  }
+}
+
+/* Phone: the bottom bar replaces the ☰ menu; the top bar keeps only brand, workspace and Sync. */
+@media (max-width: 768px) {
+  .top-bar-hamburger,
+  .top-bar-menu,
+  .top-bar-me {
+    display: none;
   }
 
   .top-bar-workspace-trigger {
@@ -119,58 +135,13 @@
     max-width: none;
   }
 
-  /* Account list opens inline inside the drawer instead of floating */
-  .top-bar-user-menu {
-    position: static;
-    width: 100%;
-    max-width: none;
-    margin-top: 8px;
-    box-sizing: border-box;
-    box-shadow: none;
+  .top-bar-icon-btn {
+    width: 40px;
+    height: 40px;
   }
+}
 
-  /* Account actions (sign in/out, sync) are always listed in the drawer; the icon is redundant */
-  .top-bar-user {
-    align-self: stretch;
-    order: 1;
-    margin-top: 4px;
-    padding-top: 8px;
-    border-top: 1px solid var(--topbar-border);
-  }
-
-  .top-bar-user-icon {
-    display: none;
-  }
-
-  .top-bar-user-menu--closed {
-    display: flex;
-  }
-
-  .top-bar-user-menu {
-    margin-top: 0;
-    padding: 0;
-    background: transparent;
-    border: none;
-  }
-
-  .top-bar-user-menu .top-bar-workspace-menu-item,
-  .top-bar-user-menu-toggle,
-  .top-bar-user-menu-account {
-    padding: 12px 14px;
-    font-size: 15px;
-  }
-
-  .top-bar-user-menu-sync-status {
-    padding: 0 14px;
-    font-size: 13px;
-  }
-
-  .top-bar-theme {
-    order: 0;
-    justify-content: space-between;
-    padding: 12px 14px;
-    font-size: 15px;
-  }
+@media (max-width: 768px) {
 
   /* Sidebar: hidden by default (see Sidebar.tsx), slides over the content when opened */
   .app-main .sidebar-wrapper {

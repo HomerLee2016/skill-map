@@ -6,6 +6,7 @@
 // Usage: VITE_SUPABASE_URL=http://fake.supabase.test VITE_SUPABASE_ANON_KEY=anon npx vite --host 127.0.0.1 --port 4173
 //        npx tsx regression/sharing-merge.e2e.ts [baseUrl] [screenshotDir]
 import { chromium, devices, type BrowserContext, type Page } from 'playwright';
+import { openPageByName, pressSync } from './nav';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,7 +27,7 @@ function check(name: string, ok: boolean, detail = '') {
 
 type Row = Record<string, unknown>;
 const db: Record<string, Row[]> = {
-  workspaces: [], lessons: [], tests: [], roadmaps: [], workspace_structures: [], revision_records: [], shared_workspaces: [], shared_workspace_reactions: [], shared_workspace_reports: [],
+  workspaces: [], lessons: [], tests: [], roadmaps: [], workspace_structures: [], revision_records: [], shared_workspaces: [], shared_workspace_reactions: [], shared_workspace_reports: [], user_profiles: [],
 };
 const PK: Record<string, string[]> = {
   workspaces: ['user_id', 'key'],
@@ -35,6 +36,7 @@ const PK: Record<string, string[]> = {
   shared_workspaces: ['owner_id', 'source_workspace_key'],
   shared_workspace_reactions: ['user_id', 'shared_id'],
   shared_workspace_reports: ['reporter_id', 'shared_id'],
+  user_profiles: ['user_id'],
 };
 
 function filterRows(rows: Row[], params: URLSearchParams): Row[] {
@@ -187,12 +189,9 @@ async function pickFolder(page: Page, name: string) {
   await settle(page);
 }
 
-/** On a phone the nav lives in the hamburger menu. */
+/** Phones use the bottom bar, wider screens the top bar links. */
 async function openPage(page: Page, nav: string) {
-  const hamburger = page.locator('.top-bar-hamburger');
-  if (await hamburger.isVisible()) await hamburger.click();
-  await page.locator('button.top-bar-link', { hasText: nav }).click();
-  await page.waitForTimeout(500);
+  await openPageByName(page, nav);
 }
 
 const shot = async (page: Page, file: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${file}.png` }); };
@@ -252,12 +251,13 @@ async function fillDialog(page: Page, title: string, untick: string[]) {
   for (const label of untick) await page.locator('.sharing-check', { hasText: label }).locator('input').uncheck();
   await page.locator('input[aria-label="Shared title"]').fill(title);
   await page.locator('textarea[aria-label="Shared description"]').fill(`${title}: greetings, numbers and a map.`);
-  await page.locator('input[aria-label="Shown as"]').fill('Ann');
 }
 
 async function run() {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
+  // Ann's profile name is what the hub shows (the publish dialog no longer asks for one).
+  db.user_profiles.push({ user_id: ANN.id, display_name: 'Ann', avatar: null });
   // ---------------------------------------------------------------- Ann (PC): two folder workspaces, shares lv1
   const ann = await newUserContext(ANN, false);
   await ann.page.goto(BASE_URL);
@@ -302,12 +302,20 @@ async function run() {
   // ---------------------------------------------------------------- Bo (phone): browse, preview, clone
   const bo = await newUserContext(BO, true);
   await bo.page.goto(BASE_URL);
-  await bo.page.waitForSelector('.top-bar-hamburger');
+  await bo.page.waitForSelector('.mobile-nav');
   await settle(bo.page);
   await openPage(bo.page, 'Sharing hub');
   await bo.page.waitForSelector('.sharing-row');
   check('Bo: sees both shared workspaces', (await bo.page.locator('.sharing-row').count()) === 2);
   check('Bo: sees the owner label, not the email', (await bodyText(bo.page)).includes('by Ann') && !(await bodyText(bo.page)).includes('ann@example.com'));
+  // Renaming in the profile updates her older shares at once: the hub reads the latest name.
+  db.user_profiles.find((row) => row.user_id === ANN.id)!.display_name = 'Ann Banks';
+  await bo.page.reload();
+  await settle(bo.page);
+  await openPage(bo.page, 'Sharing hub');
+  await bo.page.waitForSelector('.sharing-row');
+  check('Bo: after Ann renames herself her older share shows the new name', (await bodyText(bo.page)).includes('by Ann Banks'));
+  db.user_profiles.find((row) => row.user_id === ANN.id)!.display_name = 'Ann';
   await shot(bo.page, 'phone-1-browse');
   await bo.page.locator('.sharing-row', { hasText: 'Spanish lv1' }).locator('button', { hasText: 'Preview' }).click();
   await bo.page.waitForSelector('.sharing-modal .sharing-preview li');
@@ -467,7 +475,6 @@ async function run() {
   );
 
   // ---------------------------------------------------------------- Merge (phone)
-  await bo.page.locator('.top-bar-hamburger').click().catch(() => undefined);
   await bo.page.keyboard.press('Escape');
   await bo.page.locator('.top-bar-workspace-trigger').click();
   await shot(bo.page, 'phone-6-workspace-menu');

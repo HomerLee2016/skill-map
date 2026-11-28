@@ -33,7 +33,7 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 
 ## 4. Colour
 - Always CSS variables (`--panel-bg`, `--lessons-text`, `--toolbar-btn-bg`, ...). No hard-coded colours except status: red = error/destructive, amber = warning, green = correct/done.
-- Blue means "do this next". Do not use it for decoration, tabs or links.
+- Blue means "do this next" or "you are here". It is allowed for the single primary button and for the **selected state of navigation** (the active bottom-bar tab, the chosen radio card, a selected avatar). Do not use it for decoration, links or unselected items.
 - Every screen must be checked in both light and dark.
 
 ## 5. Icons and emoji
@@ -55,9 +55,9 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 - Reuse existing components/classes (see UI-UX.md section 8) before inventing new ones.
 
 ## 9. Page checklist
-1. How many blue buttons are visible? (must be ≤ 1 per page/dialog)
+1. How many blue buttons are visible? (must be ≤ 1 per page/dialog; the selected tab/card highlight is not a button)
 2. Is red used only for the final destructive confirm?
-3. Light + dark, desktop + phone checked, including the interactive states in section 12?
+3. Light + dark, desktop + phone checked, including the interactive states in section 13?
 4. Labels sentence case, names consistent?
 5. Empty and error states present?
 
@@ -71,14 +71,23 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 - Keep file inputs and dialogs **outside** the menu panel, because the panel unmounts when it closes.
 - When a mode needs its own buttons (e.g. selecting rows to remove), swap them into the kebab's spot instead of adding a second toolbar.
 
-## 12. UI change flow and QA
+## 12. Navigation, phone bottom bar and Me
+- Phone (≤ 768 px) navigates with a **bottom bar of at most five tabs**: icon (24 px, stroke 2) with a label underneath, 56 px tall, active tab blue (icon pill + bold label). Group related pages in one tab with a segmented switch (Study = Lessons | Tests) instead of adding a sixth tab.
+- The phone top bar keeps only brand, workspace and one icon-only action (Sync). Settings and account things live on the **Me** tab, not in a menu.
+- Desktop keeps the top bar links; below 900 px they fold into a ☰ dropdown. Desktop has no bottom bar. Both reach Me (desktop: avatar button).
+- Pick-one settings with few choices (theme) use **radio cards**: icon with the label underneath, selected card blue-bordered. A person's name and avatar are set once on Me and read everywhere else; never ask for a name inside another dialog.
+- An entry point for a rare role (Admin) is a row on Me, shown only to that role.
+
+## 13. UI change flow and QA
+
+Run `npm run test:e2e` after any UI change and add or update a spec in `e2e/` for new behaviour (rules in section 12 are covered by `e2e/audit.spec.ts`).
 Follow these steps in order for every UI change. Keep it to **one PR** unless the user asks to split.
 
-1. **Plan.** Read sections 0 to 11. Grep for an existing component or class before inventing one (e.g. `PopoverMenu`, `icon-btn`, `modal-*`).
+1. **Plan.** Read sections 0 to 12. Grep for an existing component or class before inventing one (e.g. `PopoverMenu`, `icon-btn`, `modal-*`).
 2. **Change.** Update `docs/UI-UX.md` in the same PR. If you rename a label, grep `src`, `regression` (e2e) and `docs` for the old text and update every hit.
 3. **Check.** `npx tsc -b`, `npm test`, `npx oxlint` (warnings that were already there are fine). Say if you could not run e2e.
 4. **Capture.** Run the app and take screenshots: desktop (1280) and phone (390), light and dark, and the states, not only the resting page: menu open, selection mode, dialogs, empty and error states.
-5. **Review all UI/UX you see, not just your change.** Open and read **every** screenshot, plus every screen, menu and dialog you pass through, against sections 0 to 10: blue buttons, red use, naming, spacing, colours, alignment, phone tap targets, empty and error text.
+5. **Review all UI/UX you see, not just your change.** Open and read **every** screenshot, plus every screen, menu and dialog you pass through, against sections 0 to 12: blue buttons, red use, naming, spacing, colours, alignment, phone tap targets, empty and error text.
 6. **Fix, then re-capture.** Fix what you find in the same PR (spacing, casing, alignment, colours, tap targets); do not ask first. Larger redesigns go in your reply as a proposal. Repeat steps 4 to 6 until nothing looks off.
 7. **Push.** Commit, check against `origin/main` (`git merge-tree --write-tree origin/main HEAD`), push, then watch CI.
 8. **Report.** Attach the screenshots in the Claude thread first (copy them to `/mnt/project-files/qa-screenshots/<topic>/`, never into the repo), then a short point-form summary: what changed, test results, and anything you did not check.
@@ -87,6 +96,7 @@ Things that bit us before:
 - Phone: scroll wide tables sideways. Only the table scrolls; the card header and its actions stay put.
 - Wait for transitions to finish before capturing (a button mid-fade looks disabled).
 - Screenshot recipe (Playwright, pre-installed Chromium at `/opt/pw-browsers/chromium`):
-  - dark mode is a toggle (`label.top-bar-theme input`), not `prefers-color-scheme`;
-  - on phone, page links and the toggle are inside the ☰ menu (`button[aria-label=Menu]`, then `button.top-bar-link`);
+  - theme is stored in `localStorage` key `skill-map-theme` (`light` | `dark` | `device`); seed it with `addInitScript`, or use the Me theme cards;
+  - on phone use the bottom bar (`.mobile-nav-tab`, then `.study-switch-btn` for Lessons/Tests); `regression/nav.ts` has `openPageByName` and `pressSync`;
+  - a signed-in run needs the fake Supabase in `regression/mobile-nav.e2e.ts` (copy its `install` helper);
   - seed Revision data by importing a JSON file (`{ "version": 1, "records": [...] }`) through the file input with `accept="application/json"`.
