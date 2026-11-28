@@ -107,6 +107,7 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 | Dropdown menus | workspace and account menus close on outside click |
 | Tabs in editors | `.ce-tabs` / `.ce-tab` |
 | Inline notices | `.ce-notice` (amber, dismissible) above lesson/test content after a partly failed save |
+| Kebab / action menu | `PopoverMenu` (`align="right"`, `closeOnSelect`) + `.menu-list-item`; rules: `docs/UI-UX-RULES.md` section 11 |
 | Popovers, tags, vote buttons | `components/sharing/` |
 
 ## 9. Behaviour rules worth remembering
