@@ -3,6 +3,7 @@ import { test, expect } from './support/test';
 import { openApp, goTo } from './support/app';
 
 const INSET = 34; // iPhone home-indicator inset in portrait
+const PADDING = INSET / 3; // the bar uses a third of it
 
 test('K-01 viewport asks for the full screen so iOS reports safe-area insets', async ({ page }) => {
   await page.goto('/');
@@ -16,14 +17,14 @@ test('K-02 @phone bottom bar pads for the safe-area inset and nothing sits under
   const bar = page.locator('.mobile-nav');
   await expect(bar).toBeVisible();
   const padding = await bar.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-  expect(padding).toBe(INSET);
-  // Tabs stay fully above the inset and the bar ends at the bottom of the screen.
+  expect(padding).toBeCloseTo(PADDING, 1);
+  // Tabs end about 11px above the bottom; the home indicator (about 13px tall incl. gap) stays clear.
   const viewportHeight = page.viewportSize()!.height;
   const box = (await bar.boundingBox())!;
   expect(Math.round(box.y + box.height)).toBe(viewportHeight);
   for (const tab of await bar.locator('.mobile-nav-tab').all()) {
     const tabBox = (await tab.boundingBox())!;
-    expect(tabBox.y + tabBox.height).toBeLessThanOrEqual(viewportHeight - INSET + 1);
+    expect(tabBox.y + tabBox.height).toBeLessThanOrEqual(viewportHeight - PADDING + 1);
     expect(tabBox.height).toBeGreaterThanOrEqual(56);
   }
   // Content on every tab ends above the bar.

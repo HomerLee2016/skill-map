@@ -63,8 +63,9 @@
     flex-shrink: 0;
     background: var(--topbar-bg);
     border-top: 1px solid var(--topbar-border);
-    /* Needs viewport-fit=cover in index.html; keeps tabs clear of the rounded corners and home indicator. */
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    /* Needs viewport-fit=cover in index.html. A third of the inset is enough: the tabs already have slack inside
+       their 56px, so labels still clear the home indicator. No inset (most phones) means no extra padding. */
+    padding: 0 env(safe-area-inset-right) calc(env(safe-area-inset-bottom) / 3) env(safe-area-inset-left);
     z-index: 50;
   }
   .mobile-nav-tab {

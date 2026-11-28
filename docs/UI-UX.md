@@ -92,7 +92,7 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 ## 6. Mobile (≤ 768 px)
 
 - Top bar is slim: `Skill Map … workspace pill ⟳`. The ⟳ icon is **Sync now**; nothing else lives there.
-- A **bottom bar** with five tabs, each an icon with its label underneath: **Roadmap, Study, Revision, Share, Me** (`components/MobileNav.tsx`). The active tab is blue. **Study** holds Lessons and Tests behind a **Lessons | Tests** switch under the top bar, and reopens whichever was used last. **Me** shows your avatar and is where Auto sync, Theme, display name and Admin live. Tabs are 56 px tall.
+- A **bottom bar** with five tabs, each an icon with its label underneath: **Roadmap, Study, Revision, Share, Me** (`components/MobileNav.tsx`). The active tab is blue. **Study** holds Lessons and Tests behind a **Lessons | Tests** switch under the top bar, and reopens whichever was used last. **Me** shows your avatar and is where Auto sync, Theme, display name and Admin live. Tabs are 56 px tall; the bar adds only a third of the iPhone bottom inset (about 11 px) below them.
 - Between 769 and 900 px (small desktop windows) the desktop top bar stays, with a ☰ dropdown for the page links and the dark toggle.
 - The sidebar is a **drawer**: closed by default, opened with the `❯` tab at the left edge, closed again after picking an item. Content has extra left padding to clear that tab.
 - Tap targets are at least 40–44 px; inputs inside editors use 16 px text so iOS does not zoom.
