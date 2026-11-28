@@ -39,7 +39,12 @@ export const test = base.extend<Options & Fixtures>({
   page: async ({ page, context, backend, user, storedTheme }, use, testInfo) => {
     await backend.install(context, user);
     const theme = storedTheme === undefined ? (testInfo.project.metadata.theme as string) : storedTheme;
-    if (theme) await context.addInitScript((value) => localStorage.setItem('skill-map-theme', value), theme);
+    if (theme) await context.addInitScript((value) => {
+      // Seed once per tab, so a reload keeps whatever the app saved.
+      if (sessionStorage.getItem('__seeded')) return;
+      sessionStorage.setItem('__seeded', '1');
+      localStorage.setItem('skill-map-theme', value);
+    }, theme);
     await use(page);
   },
 });

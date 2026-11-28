@@ -26,9 +26,9 @@ test('B-02 the Light / Dark / Device cards switch the whole app and show the sel
   expect(await isDark(page)).toBe(true);
   await expect(page.locator('.me-theme--selected')).toHaveText('Dark');
   // The page body really changes colour, not just a class.
-  const background = await page.evaluate(() => getComputedStyle(document.querySelector('.app-layout')!).backgroundColor);
+  const background = await page.evaluate(() => getComputedStyle(document.querySelector('.top-bar')!).backgroundColor);
   await cards.filter({ hasText: 'Light' }).click();
-  const lightBackground = await page.evaluate(() => getComputedStyle(document.querySelector('.app-layout')!).backgroundColor);
+  const lightBackground = await page.evaluate(() => getComputedStyle(document.querySelector('.top-bar')!).backgroundColor);
   expect(lightBackground).not.toBe(background);
 });
 
