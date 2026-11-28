@@ -24,7 +24,7 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 - Disabled = 50% opacity, `not-allowed` cursor, and a tooltip or line saying why.
 
 ## 2. Spacing
-- 4 / 8 / 12 / 16 / 24 px scale only. 8 px between buttons, 16 px inside cards, 24 px between sections.
+- 4 / 8 / 12 / 16 / 24 px scale only. 8 px between buttons, 16 px inside cards, 24 px between sections. (Some older cards still use 10 / 14 px; use the scale for anything new and when you touch them.)
 - Phone: 16 px side gutter, tap targets at least 40 px.
 
 ## 3. Typography
@@ -57,9 +57,36 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 ## 9. Page checklist
 1. How many blue buttons are visible? (must be ≤ 1 per page/dialog)
 2. Is red used only for the final destructive confirm?
-3. Light + dark, desktop + phone checked?
+3. Light + dark, desktop + phone checked, including the interactive states in section 12?
 4. Labels sentence case, names consistent?
 5. Empty and error states present?
 
 ## 10. Icon-only buttons
 - Use icon-only (`icon-btn`) for repeated, well-known row/header actions such as edit and delete (`ContentActions`). Always add `title` + `aria-label`; delete icon is red-tinted but opens a confirm. Text buttons for anything unfamiliar or primary.
+
+## 11. Menus (kebab ⋮)
+- Three or more secondary actions on one card or header go into a ⋮ menu at the card's top-right. The primary action stays visible outside the menu.
+- Use `PopoverMenu` (`components/sharing/PopoverMenu.tsx`) with `align="right"` and `closeOnSelect`; items are `.menu-list-item` buttons (sentence case, verb first, 44 px tall on phone).
+- A disabled item says why (title). Destructive items open a confirm; the menu item itself is not red.
+- Keep file inputs and dialogs **outside** the menu panel, because the panel unmounts when it closes.
+- When a mode needs its own buttons (e.g. selecting rows to remove), swap them into the kebab's spot instead of adding a second toolbar.
+
+## 12. UI change flow and QA
+Follow these steps in order for every UI change. Keep it to **one PR** unless the user asks to split.
+
+1. **Plan.** Read sections 0 to 11. Grep for an existing component or class before inventing one (e.g. `PopoverMenu`, `icon-btn`, `modal-*`).
+2. **Change.** Update `docs/UI-UX.md` in the same PR. If you rename a label, grep `src`, `regression` (e2e) and `docs` for the old text and update every hit.
+3. **Check.** `npx tsc -b`, `npm test`, `npx oxlint` (warnings that were already there are fine). Say if you could not run e2e.
+4. **Capture.** Run the app and take screenshots: desktop (1280) and phone (390), light and dark, and the states, not only the resting page: menu open, selection mode, dialogs, empty and error states.
+5. **Review all UI/UX you see, not just your change.** Open and read **every** screenshot, plus every screen, menu and dialog you pass through, against sections 0 to 10: blue buttons, red use, naming, spacing, colours, alignment, phone tap targets, empty and error text.
+6. **Fix, then re-capture.** Fix what you find in the same PR (spacing, casing, alignment, colours, tap targets); do not ask first. Larger redesigns go in your reply as a proposal. Repeat steps 4 to 6 until nothing looks off.
+7. **Push.** Commit, check against `origin/main` (`git merge-tree --write-tree origin/main HEAD`), push, then watch CI.
+8. **Report.** Attach the screenshots in the Claude thread first (copy them to `/mnt/project-files/qa-screenshots/<topic>/`, never into the repo), then a short point-form summary: what changed, test results, and anything you did not check.
+
+Things that bit us before:
+- Phone: scroll wide tables sideways. Only the table scrolls; the card header and its actions stay put.
+- Wait for transitions to finish before capturing (a button mid-fade looks disabled).
+- Screenshot recipe (Playwright, pre-installed Chromium at `/opt/pw-browsers/chromium`):
+  - dark mode is a toggle (`label.top-bar-theme input`), not `prefers-color-scheme`;
+  - on phone, page links and the toggle are inside the ☰ menu (`button[aria-label=Menu]`, then `button.top-bar-link`);
+  - seed Revision data by importing a JSON file (`{ "version": 1, "records": [...] }`) through the file input with `accept="application/json"`.

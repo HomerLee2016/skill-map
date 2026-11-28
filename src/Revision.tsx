@@ -16,13 +16,13 @@ function Revision() {
         <div className="tests-sidebar-header">
           <div className="tests-sidebar-title">Revision</div>
         </div>
-        <CategorySection title="Revision Actions">
+        <CategorySection title="Revision actions">
           <div className="revision-action-list">
             <button type="button" className="toolbar-btn toolbar-btn--full" onClick={() => { void session.showLearntSummary(); }}>
-              Learnt Summary
+              Learnt summary
             </button>
             <button type="button" className="toolbar-btn toolbar-btn--full" onClick={() => { void session.startRevision(); }}>
-              Start Revision
+              Start revision
             </button>
           </div>
         </CategorySection>

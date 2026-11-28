@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-const CONFIRM_WORD = 'CLEAR';
+const CONFIRM_WORD = 'REMOVE';
 
 interface ClearLocalRevisionDialogProps {
   recordCount: number;
@@ -24,17 +24,17 @@ export function ClearLocalRevisionDialog({ recordCount, signedIn, onCancel, onCo
     try {
       await onConfirm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not clear the local revision data');
+      setError(err instanceof Error ? err.message : 'Could not remove the local revision data');
       setBusy(false);
     }
   };
 
   return createPortal(
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Clear local revision data">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Remove local revision data">
       <div className="modal-dialog">
-        <h3 className="modal-title">Clear local revision data</h3>
+        <h3 className="modal-title">Remove local revision data</h3>
         <p className="remove-warning remove-warning--danger">
-          This deletes all {recordCount} revision record{recordCount !== 1 ? 's' : ''} stored on <strong>this device</strong> for the
+          This removes all {recordCount} revision record{recordCount !== 1 ? 's' : ''} stored on <strong>this device</strong> for the
           open workspace. Your lessons, tests and roadmaps are not touched.
         </p>
         <p className="remove-warning">
@@ -56,7 +56,7 @@ export function ClearLocalRevisionDialog({ recordCount, signedIn, onCancel, onCo
         <div className="modal-actions">
           <button type="button" className="toolbar-btn" onClick={onCancel} disabled={busy}>Cancel</button>
           <button type="button" className="toolbar-btn remove-confirm remove-confirm--danger" disabled={busy || !ready} onClick={() => { void confirm(); }}>
-            {busy ? 'Clearing…' : 'Clear local data'}
+            {busy ? 'Removing…' : 'Remove local data'}
           </button>
         </div>
       </div>

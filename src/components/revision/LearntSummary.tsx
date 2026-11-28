@@ -72,23 +72,18 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
       <div className="summary-table-wrapper">
         <div className="summary-table-header">
           <div>
-            <h2>Learnt Summary</h2>
+            <h2>Learnt summary</h2>
           </div>
-          <div className="summary-table-header-buttons">
+          <div className="summary-table-actions">
             {selecting ? (
               <>
-                <button type="button" className="toolbar-btn remove-confirm remove-confirm--danger" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
+                <button type="button" className="toolbar-btn" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
                   Remove{selected.size > 0 ? ` (${selected.size})` : ''}
                 </button>
                 <button type="button" className="toolbar-btn" onClick={stopSelecting}>Cancel</button>
               </>
             ) : (
-              <>
-                <button type="button" className="toolbar-btn" disabled={completedRows.length === 0} onClick={() => setSelecting(true)}>
-                  Remove record
-                </button>
-                <RevisionDataButtons onImported={onDataImported} recordCount={completedRows.length} />
-              </>
+              <RevisionDataButtons onImported={onDataImported} recordCount={completedRows.length} onStartRemove={() => setSelecting(true)} />
             )}
           </div>
         </div>
@@ -101,6 +96,7 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
             <h1>{completedRows.length}</h1> <p>{completedRows.length !== 1 ? 'questions' : 'question'}</p>
           </div>
         </div>
+        <div className="summary-table-scroll">
         <table className="summary-table">
           <thead>
             <tr>
@@ -117,9 +113,9 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
               <th className="col-id">ID</th>
               <th className="col-test">Test</th>
               <th className="col-question">Question</th>
-              <th className="col-answer">Correct Answer</th>
+              <th className="col-answer">Correct answer</th>
               <th className="col-proficiency">Proficiency</th>
-              <th className="col-next-revision">Next Revision Time</th>
+              <th className="col-next-revision">Next revision time</th>
             </tr>
           </thead>
           <tbody>
@@ -144,6 +140,7 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
             ))}
           </tbody>
         </table>
+        </div>
       </div>
       {confirming ? (
         <RemoveRecordsDialog

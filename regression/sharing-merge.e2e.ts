@@ -504,7 +504,7 @@ async function run() {
   await shot(bo.page, 'phone-9-merged-lessons');
   await openPage(bo.page, 'Revision');
   await bo.page.locator('.tests-page .sidebar-toggle').last().click();
-  await bo.page.locator('button', { hasText: 'Learnt Summary' }).first().click();
+  await bo.page.locator('button', { hasText: 'Learnt summary' }).first().click();
   await bo.page.waitForTimeout(800);
   check('Merge: Revision shows the merged questions together', (await bodyText(bo.page)).includes('Past Tense Quiz'));
   await shot(bo.page, 'phone-10-merged-revision');
