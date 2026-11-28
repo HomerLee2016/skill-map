@@ -114,11 +114,13 @@ test('J-04 display name: Save only when changed, Enter saves, empty falls back, 
   await input.fill('Hömer 日本語 🦊');
   await input.press('Enter');
   await expect.poll(() => profile(backend)?.display_name).toBe('Hömer 日本語 🦊');
+  await expect(save).toHaveCount(0);
   // 100 character limit.
   await input.fill('x'.repeat(150));
   expect(await input.inputValue()).toHaveLength(100);
   await input.press('Enter');
   await expect.poll(() => String(profile(backend)?.display_name).length).toBe(100);
+  await expect(save).toHaveCount(0);
   // Empty goes back to the Google name.
   await input.fill('');
   await save.click();
