@@ -11,6 +11,7 @@ import { Sidebar } from './components/Sidebar/Sidebar';
 import { useWorkspace } from './contexts/WorkspaceContext';
 import { collectTreeIds, resolveStructureTree } from './utils/folderStructure';
 import { CategorySection } from './components/Sidebar/CategorySection';
+import { TreeMenu } from './components/Sidebar/TreeMenu';
 import { ContentTreeSidebar } from './components/Sidebar/ContentTreeSidebar';
 import { TreeActionModal } from './components/Sidebar/TreeActionModal';
 import { LocalWorkspaceHelp } from './components/help/LocalWorkspaceHelp';
@@ -268,6 +269,7 @@ function Tests({ selectedTestId, onSelectedTestIdChange }: TestsProps) {
       <Sidebar>
         <div className="sidebar-header">
           <div className="sidebar-title">Tests</div>
+          <TreeMenu itemName="test" onAddFolder={() => handleAddFolder('new_tests')} onAssignItem={() => handleAssignItem('new_tests')} onExpandAll={expandAll} onCollapseAll={collapseAll} />
         </div>
         <div className="ce-sidebar-actions">
           <button type="button" className="toolbar-btn ce-btn" onClick={() => setEditor('new')} disabled={editBlockedReason !== null} title={editBlockedReason ?? 'Add a test'}>＋ Add test</button>
@@ -283,13 +285,7 @@ function Tests({ selectedTestId, onSelectedTestIdChange }: TestsProps) {
           onClose={() => setModalState((prev) => ({ ...prev, open: false }))}
           onSubmit={handleModalSubmit}
         />
-        <CategorySection
-          title="Tests"
-          onAddFolder={() => handleAddFolder('new_tests')}
-          onAssignItem={() => handleAssignItem('new_tests')}
-          onExpandAll={expandAll}
-          onCollapseAll={collapseAll}
-        >
+        <CategorySection>
           <ContentTreeSidebar
             tree={newTestsTree}
             selectedId={activeId}

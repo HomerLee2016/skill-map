@@ -680,34 +680,6 @@ body, html, #root {
   gap: 4px;
 }
 
-.tree-assign-item {
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--sidebar-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--lessons-text);
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.tree-add-folder {
-  width: 26px;
-  height: 26px;
-  margin-right: 8px;
-  border: 1px solid var(--sidebar-border);
-  border-radius: 6px;
-  background: var(--node-link-bg);
-  color: var(--node-link-text);
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
 .tree-section-body {
   padding: 8px 12px 10px 12px;
 }
@@ -1326,6 +1298,10 @@ body, html, #root {
   font-weight: 700;
   margin-bottom: 10px;
 }
+
+/* Title row with a ⋮ menu at the right (Lessons, Tests). */
+.sidebar-header:has(.popover-menu) { display: flex; align-items: center; justify-content: space-between; }
+.sidebar-header:has(.popover-menu) .sidebar-title { margin-bottom: 0; }
 
 .sidebar-save-btn {
   width: 100%;
@@ -2143,3 +2119,13 @@ body, html, #root {
 .help-step h4 { margin: 0 0 4px; font-size: 15px; }
 .help-step p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
 .help-step img { display: block; max-width: 100%; border: 1px solid var(--panel-border); border-radius: 8px; }
+
+/* ⋮ menu in a sidebar title row: solid, tight list of actions. */
+.sidebar-header .popover-panel,
+.lessons-sidebar-header .popover-panel { width: 220px; gap: 2px; padding: 6px; background: var(--sidebar-bg); }
+.sidebar-header .menu-list-item,
+.lessons-sidebar-header .menu-list-item { white-space: nowrap; }
+@media (max-width: 768px) {
+  .sidebar-header .menu-list-item,
+  .lessons-sidebar-header .menu-list-item { padding: 12px; }
+}

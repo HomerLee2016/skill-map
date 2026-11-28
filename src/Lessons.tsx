@@ -11,6 +11,7 @@ import { Sidebar } from './components/Sidebar/Sidebar';
 import { useWorkspace } from './contexts/WorkspaceContext';
 import { resolveStructureTree } from './utils/folderStructure';
 import { CategorySection } from './components/Sidebar/CategorySection';
+import { TreeMenu } from './components/Sidebar/TreeMenu';
 import { ContentTreeSidebar } from './components/Sidebar/ContentTreeSidebar';
 import { TreeActionModal } from './components/Sidebar/TreeActionModal';
 import { LocalWorkspaceHelp } from './components/help/LocalWorkspaceHelp';
@@ -120,6 +121,7 @@ function Lessons({ selectedLessonId, onSelectedLessonIdChange }: LessonsProps) {
       <Sidebar>
         <div className="lessons-sidebar-header">
           <div className="lessons-sidebar-title">Lessons</div>
+          <TreeMenu itemName="lesson" onAddFolder={handleAddFolder} onAssignItem={handleAssignItem} onExpandAll={expandAll} onCollapseAll={collapseAll} />
         </div>
         <div className="ce-sidebar-actions">
           <button type="button" className="toolbar-btn ce-btn" onClick={() => setEditor('new')} disabled={editBlockedReason !== null} title={editBlockedReason ?? 'Add a lesson'}>＋ Add lesson</button>
@@ -135,13 +137,7 @@ function Lessons({ selectedLessonId, onSelectedLessonIdChange }: LessonsProps) {
           onClose={() => setModalState((prev) => ({ ...prev, open: false }))}
           onSubmit={handleModalSubmit}
         />
-        <CategorySection
-          title="Lessons"
-          onAddFolder={handleAddFolder}
-          onAssignItem={handleAssignItem}
-          onExpandAll={expandAll}
-          onCollapseAll={collapseAll}
-        >
+        <CategorySection>
           {availableLessons.length === 0 ? (
             <p className="lessons-empty">Add markdown files to <code>src/data/lessons/</code>.</p>
           ) : (
