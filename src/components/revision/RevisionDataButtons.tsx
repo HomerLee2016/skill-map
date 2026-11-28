@@ -42,10 +42,10 @@ export function RevisionDataButtons({ onImported, recordCount, onStartRemove }: 
             type="button"
             className="menu-list-item"
             disabled={recordCount === 0}
-            title="Delete this device's revision records for the open workspace (the cloud copy is not changed)"
+            title="Remove this device's revision records for the open workspace (the cloud copy is not changed)"
             onClick={() => setConfirmingClear(true)}
           >
-            Clear local data
+            Remove local data
           </button>
         </div>
       </PopoverMenu>

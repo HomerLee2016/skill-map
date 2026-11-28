@@ -77,7 +77,7 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
           <div className="summary-table-actions">
             {selecting ? (
               <>
-                <button type="button" className="toolbar-btn remove-confirm remove-confirm--danger" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
+                <button type="button" className="toolbar-btn" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
                   Remove{selected.size > 0 ? ` (${selected.size})` : ''}
                 </button>
                 <button type="button" className="toolbar-btn" onClick={stopSelecting}>Cancel</button>
