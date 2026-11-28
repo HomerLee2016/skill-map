@@ -157,7 +157,7 @@ async function expectOnly(page: Page, name: Name, phase: string) {
   await shot(page, `${phase.replace(/\W+/g, '-')}-tests`);
 
   await openPage(page, 'Revision');
-  await page.locator('button', { hasText: 'Learnt Summary' }).first().click();
+  await page.locator('button', { hasText: 'Learnt summary' }).first().click();
   await page.waitForTimeout(500);
   body = await text(page);
   check(`[${phase}] Revision shows ${name}'s records only`, body.includes(mine.test) && !body.includes(other.test));

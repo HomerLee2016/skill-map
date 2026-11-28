@@ -72,7 +72,7 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
       <div className="summary-table-wrapper">
         <div className="summary-table-header">
           <div>
-            <h2>Learnt Summary</h2>
+            <h2>Learnt summary</h2>
           </div>
           <div className="summary-table-actions">
             {selecting ? (
@@ -113,9 +113,9 @@ export function LearntSummary({ completedRows, dueCount, nextRevisionIso, onStar
               <th className="col-id">ID</th>
               <th className="col-test">Test</th>
               <th className="col-question">Question</th>
-              <th className="col-answer">Correct Answer</th>
+              <th className="col-answer">Correct answer</th>
               <th className="col-proficiency">Proficiency</th>
-              <th className="col-next-revision">Next Revision Time</th>
+              <th className="col-next-revision">Next revision time</th>
             </tr>
           </thead>
           <tbody>

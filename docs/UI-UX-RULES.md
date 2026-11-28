@@ -72,7 +72,7 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 - When a mode needs its own buttons (e.g. selecting rows to remove), swap them into the kebab's spot instead of adding a second toolbar.
 
 ## 12. QA before you say "done"
-- **Review all UI/UX while you test, not just the part you changed.** Every screen, menu and dialog you open on the way (nav, sidebar, the page around your change, dialogs you trigger) gets checked against sections 0 to 10: blue buttons, red use, naming, spacing, colours, phone tap targets, empty/error text. Report anything off, even if it is not from your change: fix small things in the same PR, and list the rest in your reply.
+- **Review all UI/UX while you test, not just the part you changed.** Every screen, menu and dialog you open on the way (nav, sidebar, the page around your change, dialogs you trigger) gets checked against sections 0 to 10: blue buttons, red use, naming, spacing, colours, phone tap targets, empty/error text. Fix what you find in the same PR (spacing, casing, alignment, colours, tap targets); do not ask first. Larger redesigns go in your reply as a proposal. Then tell the user what you changed and that it looks right.
 - Open and read **every** screenshot: desktop + phone, light + dark. Say what looks off, even if minor.
 - Cover more than the resting page: menu open, selection mode, dialogs, empty and error states.
 - Phone: scroll wide tables sideways. Only the table scrolls; the card header and its actions stay put.

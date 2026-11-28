@@ -12,6 +12,6 @@ Quick checklist:
 - CSS variables only; sentence-case verb-first labels; Remove vs Delete used consistently.
 - Spacing on the 4/8/12/16/24 scale.
 
-QA (rules section 12): review all UI/UX you pass through while testing, not just your change, and report or fix what is off; read every screenshot, desktop + phone, light + dark; test menu open, selection mode, phone sideways scroll and post-transition states; show screenshots in the Claude thread (never commit them); say what you did not check.
+QA (rules section 12): review all UI/UX you pass through while testing, not just your change, and fix what is off yourself (small things in the same PR, bigger redesigns as a proposal) rather than asking; read every screenshot, desktop + phone, light + dark; test menu open, selection mode, phone sideways scroll and post-transition states; show screenshots in the Claude thread (never commit them); say what you did not check.
 
 Update `docs/UI-UX.md` when a page, menu or modal changes.
