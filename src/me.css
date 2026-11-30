@@ -90,3 +90,27 @@
   .me-theme { min-height: 80px; }
 }
 .me-inner > p { margin: 0; }
+
+/* Profile picture crop dialog: the whole picture shows, dimmed outside the round cut */
+.crop-dialog { width: min(380px, 100%); }
+.crop-help { margin: 0; }
+.crop-stage-wrap { width: 100%; max-width: 320px; margin: 0 auto; }
+.crop-stage {
+  position: relative; overflow: hidden; border-radius: 12px; margin: 0 auto;
+  background: var(--sidebar-bg); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.crop-stage:active { cursor: grabbing; }
+.crop-stage:focus-visible { outline: 2px solid var(--topbar-link-active-text); outline-offset: 3px; }
+.crop-image { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+.crop-mask {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at center, transparent calc(var(--crop-circle) / 2 - 0.5px), rgba(0, 0, 0, 0.6) calc(var(--crop-circle) / 2 + 0.5px));
+}
+.crop-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--tip-text); }
+.crop-zoom input { flex: 1; min-width: 0; min-height: 44px; }
+@media (max-width: 768px) {
+  .crop-dialog { padding: 16px; max-height: 100%; }
+  .crop-dialog .modal-actions { flex-direction: column-reverse; margin-top: 4px; }
+  .crop-dialog .modal-actions .toolbar-btn, .crop-dialog .modal-actions .modal-btn-cancel { width: 100%; min-height: 44px; }
+}

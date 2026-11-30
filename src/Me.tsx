@@ -5,7 +5,8 @@ import { useSharedCloudSync } from './contexts/CloudSyncContext';
 import { useProfile } from './contexts/ProfileContext';
 import { avatarFromEmoji, PRESET_AVATARS } from './services/userProfile';
 import type { PageId } from './types';
-import { resizeImageToDataUrl } from './utils/avatarImage';
+import { AvatarCropDialog } from './components/AvatarCropDialog';
+import { loadImageForCrop } from './utils/avatarImage';
 import { formatLastSync } from './utils/syncStatus';
 import type { ThemePreference } from './utils/themePreference';
 
@@ -34,6 +35,7 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
   const [name, setName] = useState(profile.displayName);
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cropImage, setCropImage] = useState<ImageBitmap | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -64,11 +66,16 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
     if (!file) return;
     setMessage(null);
     try {
-      const avatar = await resizeImageToDataUrl(file);
-      await save({ avatar }, 'Avatar saved.');
+      setCropImage(await loadImageForCrop(file));
     } catch (error) {
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : 'Could not use that picture' });
     }
+  };
+
+  const closeCrop = () => { cropImage?.close(); setCropImage(null); };
+  const confirmCrop = async (avatar: string) => {
+    await save({ avatar }, 'Avatar saved.');
+    closeCrop();
   };
 
   const nameDirty = name.trim() !== profile.displayName.trim();
@@ -157,7 +164,8 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
               onChange={(event) => { void handleUpload(event.target.files?.[0]); event.target.value = ''; }}
             />
           </div>
-          <p className="sharing-muted">Pick one, or upload your own picture. Pictures are shrunk to 720×720 at most.</p>
+          {cropImage ? <AvatarCropDialog image={cropImage} busy={busy} onCancel={closeCrop} onConfirm={(avatar) => { void confirmCrop(avatar); }} /> : null}
+          <p className="sharing-muted">Pick one, or upload your own picture. You can zoom and move it before saving.</p>
         </div>
 
         <div className="me-section">
