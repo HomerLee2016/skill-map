@@ -51,38 +51,64 @@ test('J-02 picking a preset avatar saves it and shows it everywhere', async ({ p
   await expect(isPhone ? page.locator('.mobile-nav-tab .avatar').last() : page.locator('.top-bar-me .avatar')).toContainText('🦊');
 });
 
-test('J-03 an uploaded picture is shrunk to at most 720x720 and stored as a JPEG', async ({ page, backend }) => {
+const upload = (page: Page, buffer: Buffer, name = 'pic.png') => page.locator('.me-avatars input[type=file]').setInputFiles({ name, mimeType: 'image/png', buffer });
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Crop profile picture' });
+
+test('J-03 choosing a picture opens the crop dialog; Save stores a 256x256 JPEG', async ({ page, backend }) => {
   await openApp(page);
   await goTo(page, 'Me');
-  await page.locator('.me-avatars input[type=file]').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: await pngBuffer(page, 2000, 1000) });
+  await upload(page, await pngBuffer(page, 2000, 1000));
+  await expect(dialog(page)).toBeVisible();
+  expect(backend.db.user_profiles).toHaveLength(0);
+  await dialog(page).getByRole('button', { name: 'Save picture' }).click();
   await expect.poll(() => String(profile(backend)?.avatar ?? '')).toMatch(/^data:image\/jpeg;base64,/);
-  const [width, height] = await imageSize(page, String(profile(backend).avatar));
-  expect(width).toBe(720);
-  expect(height).toBe(360);
-  expect(String(profile(backend).avatar).length).toBeLessThanOrEqual(400_000);
+  expect(await imageSize(page, String(profile(backend).avatar))).toEqual([256, 256]);
+  await expect(dialog(page)).toHaveCount(0);
   await expect(page.locator('.me-header .avatar img')).toBeVisible();
-  // The picture is drawn as a circle.
   const radius = await page.locator('.me-header .avatar').evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   expect(radius).toBe('50%');
 });
 
-test('J-03b a small picture is not enlarged', async ({ page, backend }) => {
+test('J-03b Cancel (and Esc) discard the picture and change nothing', async ({ page, backend }) => {
   await openApp(page);
   await goTo(page, 'Me');
-  await page.locator('.me-avatars input[type=file]').setInputFiles({ name: 'small.png', mimeType: 'image/png', buffer: await pngBuffer(page, 200, 120) });
-  await expect.poll(() => String(profile(backend)?.avatar ?? '')).toMatch(/^data:image\/jpeg/);
-  expect(await imageSize(page, String(profile(backend).avatar))).toEqual([200, 120]);
+  await upload(page, await pngBuffer(page, 400, 400));
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await upload(page, await pngBuffer(page, 400, 400));
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  expect(backend.db.user_profiles).toHaveLength(0);
 });
 
-test('J-03c a very large picture is shrunk and still fits the database limit', async ({ page, backend }) => {
-  test.setTimeout(90_000);
+test('J-03c zoom and drag change what is cut out, and the picture always covers the circle', async ({ page, backend }) => {
   await openApp(page);
   await goTo(page, 'Me');
-  await page.locator('.me-avatars input[type=file]').setInputFiles({ name: 'huge.png', mimeType: 'image/png', buffer: await pngBuffer(page, 6000, 4000) });
-  await expect.poll(() => String(profile(backend)?.avatar ?? ''), { timeout: 30_000 }).toMatch(/^data:image\/jpeg/);
-  const [width, height] = await imageSize(page, String(profile(backend).avatar));
-  expect(Math.max(width, height)).toBeLessThanOrEqual(720);
-  expect(String(profile(backend).avatar).length).toBeLessThanOrEqual(400_000);
+  await upload(page, await pngBuffer(page, 2000, 1000));
+  const image = dialog(page).locator('.crop-image');
+  const stage = dialog(page).locator('.crop-stage');
+  await expect(image).toBeVisible();
+  const before = await image.boundingBox();
+  await dialog(page).getByRole('slider', { name: 'Zoom' }).fill('2');
+  const zoomed = await image.boundingBox();
+  expect(zoomed!.width).toBeCloseTo(before!.width * 2, 0);
+  // Drag far to the right: the picture stops at the circle edge instead of leaving a gap.
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 600, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const moved = (await image.boundingBox())!;
+  const ring = (await dialog(page).locator('.crop-ring').boundingBox())!;
+  expect(moved.x).toBeLessThanOrEqual(ring.x + 1);
+  expect(moved.x + moved.width).toBeGreaterThanOrEqual(ring.x + ring.width - 1);
+  // Mouse wheel zooms too.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 300);
+  expect((await image.boundingBox())!.width).toBeLessThan(moved.width);
+  await dialog(page).getByRole('button', { name: 'Save picture' }).click();
+  await expect.poll(() => String(profile(backend)?.avatar ?? '')).toMatch(/^data:image\/jpeg/);
 });
 
 test('J-03d files that are not usable pictures give a plain message and change nothing', async ({ page, backend }) => {
@@ -95,6 +121,7 @@ test('J-03d files that are not usable pictures give a plain message and change n
   await expect(page.locator('[role=alert]')).toBeVisible();
   await input.setInputFiles({ name: 'empty.png', mimeType: 'image/png', buffer: Buffer.alloc(0) });
   await expect(page.locator('[role=alert]')).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
   expect(backend.db.user_profiles).toHaveLength(0);
 });
 

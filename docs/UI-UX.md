@@ -2,7 +2,7 @@
 
 > Audience: Homer (and anyone changing the UI). A plain-language map of how the app looks and behaves, so UI/UX can be reviewed without reading code.
 > Keep this file updated whenever a screen, menu, modal or mobile rule changes (see "Maintaining this doc" at the end).
-> Last reviewed: 2026-11-28, with the phone bottom bar and the Me page.
+> Last reviewed: 2026-11-30, with the profile picture crop dialog.
 
 ## 1. The big picture
 
@@ -40,7 +40,7 @@ A **workspace** is one course (for example Japanese, Spanish). It is a local fol
 ### Me page (`Me.tsx`)
 Opened by the Me button (desktop) or the Me tab (phone). Top to bottom:
 - your avatar, display name and email;
-- **Avatar**: five emoji presets or a **＋** tile to upload a picture (shrunk to 720×720 at most, stored as a JPEG);
+- **Avatar**: five emoji presets or a **＋** tile to upload a picture. Choosing a file opens the **Crop profile picture** dialog (below); only **Save picture** stores it, as a 256×256 JPEG shown round;
 - **Display name**: one name per account, saved with the single blue **Save** button (it only appears when the name changed). It is the name the Sharing hub shows, and the hub always reads the latest, so older shares update too. The publish dialog no longer asks for a name. Until you set one, your Google name (else "Anonymous") is used; the email is never shown;
 - **Sync**: Auto sync toggle, "Last synced", and an amber "N items changed in two places" row when a sync found a conflict (opens the conflict dialog);
 - **Theme**: Light / Dark / Device cards (radio group: icon with the label underneath);
@@ -81,6 +81,7 @@ A small confirm dialog says what happens (roadmap links removed, revision histor
 - After Sync now, items changed on two devices open **Changed in two places** with "Use account version" / "Keep this device" per item.
 
 ## 5. Modals
+- **Crop profile picture** (`components/AvatarCropDialog.tsx`, opened from the Me avatar upload): the whole picture shows, dimmed outside a white circle that is the exact cut. Drag to move; zoom with the slider, mouse wheel or two-finger pinch (1× to 4×); arrow keys move it when the picture is focused. The picture always covers the circle (no empty gaps). Cancel or Esc discards it; Save picture (the one blue button) saves. The picture area is capped by the screen height so Save and Cancel stay reachable on small phones with large text. The crop maths lives in `utils/avatarImage.ts` (unit tested).
 
 All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded panel). Close with the Cancel button; editors also close with the ✕ or Esc.
 
@@ -132,6 +133,8 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 - Anything the user changes is saved straight away (no global Save), except the roadmap YAML which has an explicit Save and an unsaved-changes prompt.
 - Editing is only offered when it can be saved: signed in, or a folder workspace. Otherwise the buttons are disabled and a line explains why. The built-in demo workspace cannot be edited.
 - Errors are shown next to the action that caused them, in plain words, with what was or was not changed.
+- A picture the user uploads is never saved straight away: they review the cut first (crop dialog). Preset avatars still save on tap. Size limits are applied to the cropped result, so no 720 px shrink is needed any more.
+- Emulating "large text" in tests: a body `zoom` or a root `font-size` hack misleads (zoom breaks `vh`, the app is mostly px). Raise the font size of the dialog itself and check Save and Cancel stay visible.
 
 ## 10. Maintaining this doc
 

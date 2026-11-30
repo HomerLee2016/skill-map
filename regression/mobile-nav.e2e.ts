@@ -131,7 +131,7 @@ async function run() {
     check(`${tag}: display name is saved and shown`, profiles[0]?.display_name === 'Homer L' && (await phone.locator('.me-name').innerText()) === 'Homer L');
     check(`${tag}: Save disappears once saved`, (await phone.locator('.me-name-row .toolbar-btn').count()) === 0);
 
-    // upload a big picture: must be shrunk to 720 max
+    // upload a big picture: opens the crop dialog; Save stores a 256x256 JPEG
     const big = await phone.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = 2000; canvas.height = 1000;
@@ -143,11 +143,12 @@ async function run() {
     const file = path.join(dir, 'big.png');
     writeFileSync(file, Buffer.from(big, 'base64'));
     await phone.locator('.me-avatars input[type=file]').setInputFiles(file);
+    await phone.getByRole('button', { name: 'Save picture' }).click();
     await phone.waitForTimeout(1200);
     const stored = String(profiles[0]?.avatar ?? '');
     check(`${tag}: an uploaded picture is stored as a JPEG data URL`, stored.startsWith('data:image/jpeg;base64,'), stored.slice(0, 30));
     const size = await phone.evaluate((src) => new Promise<[number, number]>((resolve) => { const img = new Image(); img.onload = () => resolve([img.width, img.height]); img.src = src; }), stored);
-    check(`${tag}: the stored picture is at most 720x720`, size[0] <= 720 && size[1] <= 720 && size[0] === 720, size.join('x'));
+    check(`${tag}: the stored picture is 256x256`, size[0] === 256 && size[1] === 256, size.join('x'));
     await shot(phone, `${tag}-6-uploaded`);
 
     // theme radio cards
