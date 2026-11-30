@@ -39,6 +39,20 @@ When a story/epic has several sub-issues:
 - Keep CLAUDE.md short, simple, and concise.
 - Use point form; no long paragraphs.
 
+# Lessons learnt (every thread and PR)
+
+- Before reporting done, review the work against the docs in `docs/` (`ARCHITECTURE.md`, `UI-UX.md`, `UI-UX-RULES.md`).
+- Ask: did this thread teach something that should update, review, or be checked against those docs?
+- If yes, update the docs in the same PR. If no, say "no doc takeaway" in the PR.
+
+# UI changes
+
+- Follow `docs/UI-UX-RULES.md`; QA on desktop and phone, light and dark.
+- Open and inspect every screenshot, not just the changed area.
+- Test interactive states: menu open, selecting, phone sideways scroll, post-transition.
+- Attach screenshots in the thread first, then a short point-form summary.
+- Fix QA findings yourself; do not ask first.
+
 # Screenshots
 
 - Do NOT commit screenshots to the repo (no `qa-screenshots/`).
