@@ -77,6 +77,7 @@ Needs the `user_profiles` migration (`supabase/migrations/20261128000000_user_pr
 A small confirm dialog says what happens (roadmap links removed, revision history stays). Deleting also reaches the account and other devices.
 
 ### Conflicts
+- **Two copies found** (first sync on a device when this device and the cloud both hold different data; `components/SyncConflictDialog.tsx`): **Merge both (newest wins)** is the one blue button, then Keep cloud and Keep this device. **Ignore this device…** sits apart on its own row (secondary) and swaps the same dialog to a confirm step (no second modal): it says this browser starts fresh from the cloud, its revision records and folder link are dropped, local-only data is lost, and the folder's files, the cloud and the sign-in stay. **Download backup first** saves the workspace zip plus revision JSON. Cancel (calm) goes back; **Ignore this device** is the only red button. On phone the confirm buttons stack full width with Cancel last.
 - Saving something another device changed is refused with a message, never merged silently.
 - After Sync now, items changed on two devices open **Changed in two places** with "Use account version" / "Keep this device" per item.
 

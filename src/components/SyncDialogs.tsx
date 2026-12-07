@@ -1,3 +1,5 @@
+import { useWorkspace } from '../contexts/WorkspaceContext';
+import { downloadLocalBackup } from '../services/localBackup';
 import { useSharedCloudSync } from '../contexts/CloudSyncContext';
 import { SyncConflictDialog } from './SyncConflictDialog';
 import { WorkspaceReviewDialog } from './WorkspaceReviewDialog';
@@ -8,6 +10,8 @@ import { ContentConflictDialog } from './ContentConflictDialog';
 export function SyncDialogs() {
   const { conflict, resolveConflict, contentConflicts, resolveContent, review, isSyncing, conflictsOpen, setConflictsOpen } = useSharedCloudSync();
 
+  const { workspace, hasLocalContent, workspaceSelectionLabel } = useWorkspace();
+
   return (
     <>
       {contentConflicts.length > 0 && conflictsOpen && !conflict ? (
@@ -15,7 +19,7 @@ export function SyncDialogs() {
       ) : null}
       {review?.type === 'content' ? <WorkspaceReviewDialog items={review.items} onDone={review.answer} /> : null}
       {review?.type === 'revision' ? <RevisionGuardDialog rows={review.rows} onDone={review.answer} /> : null}
-      {conflict ? <SyncConflictDialog conflict={conflict} busy={isSyncing} onChoose={(choice) => { void resolveConflict(choice); }} /> : null}
+      {conflict ? <SyncConflictDialog conflict={conflict} busy={isSyncing} onChoose={(choice) => { void resolveConflict(choice); }} onDownloadBackup={() => downloadLocalBackup(workspaceSelectionLabel, hasLocalContent ? workspace : null)} /> : null}
     </>
   );
 }

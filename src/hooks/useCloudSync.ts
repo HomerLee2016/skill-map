@@ -16,7 +16,7 @@ import {
 } from '../services/revisionSync';
 import { ensureCloudWorkspace, fetchCloudWorkspace, pushWorkspaceContent } from '../services/cloudWorkspace';
 import { resolveContentConflict, runContentSync, type ConflictChoice as ContentChoice } from '../services/contentSyncRun';
-import { hashContent, writeContentBase, type ItemRef } from '../services/contentSync';
+import { clearContentBase, hashContent, writeContentBase, type ItemRef } from '../services/contentSync';
 import {
   isConflictResolved,
   isLegacyAdopted,
@@ -63,7 +63,7 @@ function readAutoSync(): boolean {
 /** Syncs the active workspace on sign-in / workspace change and on demand; after local revision writes when auto sync is on. */
 export function useCloudSync() {
   const { user } = useAuth();
-  const { workspace, workspaceKey, workspaceSelectionLabel, workspaceVersion, hasLocalContent, refreshWorkspace, selectedDirectoryHandle, applySyncedContent, recordVersions } = useWorkspace();
+  const { workspace, workspaceKey, workspaceSelectionLabel, workspaceVersion, hasLocalContent, refreshWorkspace, selectedDirectoryHandle, applySyncedContent, recordVersions, detachToCloudCopy } = useWorkspace();
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
@@ -230,6 +230,11 @@ export function useCloudSync() {
       if (choice === 'cloud') {
         await replaceLocalWithRemote(scope, remote.records);
         setCloudPreferred(userId, key, true);
+      } else if (choice === 'ignore-local') {
+        // Like a fresh device: local records become the cloud's, the last-agreed hashes go, and the folder link is dropped.
+        await replaceLocalWithRemote(scope, remote.records);
+        clearContentBase(userId, key);
+        setCloudPreferred(userId, key, true);
       } else if (choice === 'device') {
         await replaceRemoteWithLocal(supabase, scope, remote.records, ownQuizTitles());
         if (content) {
@@ -251,13 +256,14 @@ export function useCloudSync() {
       setConflict(null);
       setError(null);
       if (choice === 'cloud') await refreshWorkspace();
+      if (choice === 'ignore-local') await detachToCloudCopy();
     } catch (err) {
       console.error(err);
       setError(err instanceof Error ? err.message : 'Sync failed');
     } finally {
       setIsSyncing(false);
     }
-  }, [userId, currentScope, refreshWorkspace, ownQuizTitles, recordVersions, showSyncedContent]);
+  }, [userId, currentScope, refreshWorkspace, detachToCloudCopy, ownQuizTitles, recordVersions, showSyncedContent]);
 
   /** The user picks, per conflicting item, the cloud's version or this device's. */
   const resolveContent = useCallback(async (ref: ItemRef, choice: ContentChoice) => {

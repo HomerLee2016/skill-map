@@ -43,7 +43,7 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 ## 6. Modals
 - One purpose per modal, title says the action. Close with Cancel, ✕ or Esc. Never stack two modals.
 - Editors full-screen on phone; confirm dialogs centred with full-width stacked buttons.
-- Destructive confirm says exactly what is removed and what stays.
+- Destructive confirm says exactly what is removed and what stays. When a dialog already has a primary and several choices, the risky one sits apart and swaps the same dialog to its confirm step (never stack a second modal); offer a backup there if data would be lost. Scope phone-only CSS to a class, not `:last-child` (it also hits the first step).
 
 ## 7. Empty, loading and error states
 - Empty: one sentence on why it is empty + the next step (a single secondary or primary button).
