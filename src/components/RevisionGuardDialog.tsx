@@ -34,21 +34,21 @@ export function RevisionGuardDialog({ rows, onDone, onIgnoreLocal, onDownloadBac
           <IgnoreDeviceConfirm onBack={() => setConfirmingIgnore(false)} onConfirm={onIgnoreLocal} onDownloadBackup={onDownloadBackup} />
         ) : (
           <>
-          <h3 className="modal-title">Large revision change</h3>
-          <p>This sync would add {inserts} and delete {deletes} revision rows. Nothing has been written yet. Move any row to the left to block it.</p>
-          <SplitPicker items={items} keep={keep} onChange={setKeep} groups={groups} leftTitle="Blocked" rightTitle="Applying" />
-          <label className="split-review-remember">
-          <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-          Remember blocked rows for this workspace (future syncs will not touch them)
-          </label>
-          <div className="modal-actions">
-          <button type="button" className="modal-btn-cancel" onClick={() => setKeep(new Set(rows.map((row) => row.key)))}>Reset</button>
-          <button type="button" className="modal-btn-cancel" onClick={() => onDone(null)}>Cancel</button>
-          <button type="button" className="modal-btn-save" onClick={() => onDone({ blocked: new Set(blocked), remember })}>Apply my choices</button>
-          </div>
-          <div className="modal-actions sync-conflict-more">
-          <button type="button" className="toolbar-btn" onClick={() => setConfirmingIgnore(true)}>Ignore this device…</button>
-          </div>
+            <h3 className="modal-title">Large revision change</h3>
+            <p>This sync would add {inserts} and delete {deletes} revision rows. Nothing has been written yet. Move any row to the left to block it.</p>
+            <SplitPicker items={items} keep={keep} onChange={setKeep} groups={groups} leftTitle="Blocked" rightTitle="Applying" />
+            <label className="split-review-remember">
+              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              Remember blocked rows for this workspace (future syncs will not touch them)
+            </label>
+            <div className="modal-actions split-review-actions">
+              <div className="split-review-main">
+                <button type="button" className="modal-btn-cancel" onClick={() => setKeep(new Set(rows.map((row) => row.key)))}>Reset</button>
+                <button type="button" className="modal-btn-cancel" onClick={() => onDone(null)}>Cancel</button>
+                <button type="button" className="modal-btn-save" onClick={() => onDone({ blocked: new Set(blocked), remember })}>Apply my choices</button>
+              </div>
+              <button type="button" className="toolbar-btn split-review-ignore" onClick={() => setConfirmingIgnore(true)}>Ignore this device…</button>
+            </div>
           </>
         )}
       </div>
