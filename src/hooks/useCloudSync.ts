@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { useAuth } from '../contexts/AuthContext';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 import {
@@ -10,6 +11,8 @@ import {
   adoptLegacyRevisionRecords,
   fetchRemoteRevisionState,
   syncRevisionRecords,
+  type RemoteRevisionState,
+  type RevisionScope,
 } from '../services/revisionSync';
 import { ensureCloudWorkspace } from '../services/cloudWorkspace';
 import { resolveContentConflict, runContentSync, type ConflictChoice as ContentChoice } from '../services/contentSyncRun';
@@ -23,35 +26,30 @@ import {
   type ConflictChoice,
   type SideSummary,
 } from '../services/syncConflict';
+import { useSyncReview, IgnoreLocalRequested } from './useSyncReview';
 import { supabase } from '../lib/supabaseClient';
-import type { ReviewItem } from '../services/contentReview';
-import {
-  readRememberedBlocks,
-  writeRememberedBlocks,
-  type RevisionChangeKey,
-  type RevisionChangeRow,
-  type RevisionGuard,
-} from '../services/revisionGuard';
+import type { WorkspaceContent } from '../services/workspaceTypes';
 import type { LastSync, SyncTrigger } from '../utils/syncStatus';
 
 const DEBOUNCE_MS = 2000;
 const AUTO_SYNC_KEY = 'skill-map-auto-sync';
-
-type RevisionAnswer = { blocked: Set<RevisionChangeKey>; remember: boolean };
 
 export interface PendingConflict {
   device: SideSummary;
   cloud: SideSummary;
 }
 
-/** A sync waiting for the user: lessons/tests on one side only, or a large revision change. */
-export type PendingReview =
-  | { type: 'content'; items: ReviewItem[]; answer: (keep: Set<string> | null) => void }
-  | { type: 'revision'; rows: RevisionChangeRow[]; answer: (result: RevisionAnswer | null) => void; ignoreLocal: () => void };
-
-/** Thrown out of a paused revision sync when the user chose "Ignore this device": the sync stops, then the reset runs. */
-class IgnoreLocalRequested extends Error {}
-const IGNORE_LOCAL = Symbol('ignore-local');
+/** One-time repair per workspace: pulls legacy cloud records that belong to this workspace's tests; returns the fresh cloud state. */
+async function adoptLegacyOnce(
+  client: SupabaseClient, userId: string, scope: RevisionScope, workspace: WorkspaceContent, remote: RemoteRevisionState,
+): Promise<RemoteRevisionState> {
+  if (isLegacyAdopted(userId, scope.workspaceKey)) return remote;
+  const titles = new Set(workspace.tests.map((test) => test.title));
+  if (titles.size === 0) return remote;
+  await adoptLegacyRevisionRecords(client, scope, titles);
+  markLegacyAdopted(userId, scope.workspaceKey);
+  return fetchRemoteRevisionState(client, scope.workspaceKey);
+}
 
 function readAutoSync(): boolean {
   try {
@@ -70,8 +68,7 @@ export function useCloudSync() {
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
   /** Lessons, tests, roadmaps or folder trees changed on this device and in the cloud; nothing was overwritten. */
   const [contentConflicts, setContentConflicts] = useState<ItemRef[]>([]);
-  const [review, setReview] = useState<PendingReview | null>(null);
-  const reviewRef = useRef<PendingReview | null>(null);
+  const { review, askContentReview, buildRevisionGuard, cancelReview } = useSyncReview();
   const [autoSync, setAutoSyncState] = useState(readAutoSync);
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
   const running = useRef(false);
@@ -113,31 +110,6 @@ export function useCloudSync() {
     applySyncedContent(next);
   }, [applySyncedContent]);
 
-  /** Shows a review dialog and waits for the answer; the sync stays paused until then. */
-  const askReview = useCallback(<T,>(build: (answer: (value: T | null) => void) => PendingReview): Promise<T | null> =>
-    new Promise((resolve) => {
-      const next = build((value) => {
-        reviewRef.current = null;
-        setReview(null);
-        resolve(value);
-      });
-      reviewRef.current = next;
-      setReview(next);
-    }), []);
-
-  /** Pauses a sync that would add or delete many revision rows; "Ignore this device" abandons it (see runSync). */
-  const buildRevisionGuard = useCallback((userId: string, key: string): RevisionGuard => ({
-    remembered: readRememberedBlocks(userId, key),
-    ask: async (rows) => {
-      const answer = await askReview<RevisionAnswer | typeof IGNORE_LOCAL>((resolve) => ({
-        type: 'revision', rows, answer: resolve, ignoreLocal: () => resolve(IGNORE_LOCAL),
-      }));
-      if (answer === IGNORE_LOCAL) throw new IgnoreLocalRequested();
-      if (answer?.remember) writeRememberedBlocks(userId, key, new Set([...readRememberedBlocks(userId, key), ...answer.blocked]));
-      return answer;
-    },
-  }), [askReview]);
-
   /** Runs the sync asked for while another was busy. */
   const runQueuedSync = useCallback(() => {
     const queued = rerunAfter.current;
@@ -145,6 +117,18 @@ export function useCloudSync() {
     rerunAfter.current = null;
     void runSyncRef.current(true, queued);
   }, []);
+
+  /** Two-way sync of lessons, tests, roadmaps and folders; shows what was pulled and what conflicts. */
+  const syncContent = useCallback(async (userId: string, key: string, content: WorkspaceContent) => {
+    const result = await runContentSync({
+      client: supabase!, userId, workspaceKey: key, local: content, handle: handleRef.current, workspaceName: workspaceNameRef.current,
+      review: askContentReview,
+    });
+    recordVersions(result.versions);
+    if (result.changed) showSyncedContent(result.content);
+    setContentConflicts(result.conflicts);
+    if (result.folderFailures.length > 0) throw new Error('Some changes from your account could not be written to the folder. Reconnect the folder and sync again.');
+  }, [askContentReview, recordVersions, showSyncedContent]);
 
   const runSync = useCallback(async (pushContent: boolean, requested: SyncTrigger): Promise<void> => {
     const trigger = manualActive.current ? 'manual' : requested;
@@ -173,26 +157,10 @@ export function useCloudSync() {
         markConflictResolved(userId, key);
       }
       // After the conflict check so records adopted from the legacy pool do not read as a second copy.
-      if (!isLegacyAdopted(userId, key)) {
-        const titles = new Set(workspaceRef.current.tests.map((test) => test.title));
-        if (titles.size > 0) {
-          await adoptLegacyRevisionRecords(supabase, scope, titles);
-          markLegacyAdopted(userId, key);
-          remote = await fetchRemoteRevisionState(supabase, key);
-        }
-      }
+      remote = await adoptLegacyOnce(supabase, userId, scope, workspaceRef.current, remote);
       const guard = buildRevisionGuard(userId, key);
       await syncRevisionRecords(supabase, scope, remote, ownQuizTitles(), guard);
-      if (pushContent && content) {
-        const result = await runContentSync({
-          client: supabase, userId, workspaceKey: key, local: content, handle: handleRef.current, workspaceName: workspaceNameRef.current,
-          review: (items) => askReview<Set<string>>((resolve) => ({ type: 'content', items, answer: resolve })),
-        });
-        recordVersions(result.versions);
-        if (result.changed) showSyncedContent(result.content);
-        setContentConflicts(result.conflicts);
-        if (result.folderFailures.length > 0) throw new Error('Some changes from your account could not be written to the folder. Reconnect the folder and sync again.');
-      }
+      if (pushContent && content) await syncContent(userId, key, content);
       setError(null);
       setLastSync({ at: Date.now(), trigger });
     } catch (err) {
@@ -213,7 +181,7 @@ export function useCloudSync() {
         runQueuedSync();
       }
     }
-  }, [userId, currentScope, ownQuizTitles, recordVersions, showSyncedContent, buildRevisionGuard, runQueuedSync]);
+  }, [userId, currentScope, ownQuizTitles, recordVersions, showSyncedContent, buildRevisionGuard, syncContent, runQueuedSync]);
   const runSyncRef = useRef(runSync);
   runSyncRef.current = runSync;
 
@@ -234,10 +202,9 @@ export function useCloudSync() {
     // Another workspace's pending conflict prompt no longer applies.
     setConflict(null);
     setContentConflicts([]);
-    // A review for the workspace being left no longer applies; answering "cancel" lets its paused sync finish.
-    reviewRef.current?.answer(null);
+    cancelReview();
     void runSync(true, 'workspace');
-  }, [runSync, workspaceVersion]);
+  }, [runSync, cancelReview, workspaceVersion]);
 
   const resolveConflictRef = useRef<(choice: ConflictChoice) => Promise<void>>(async () => {});
   const resolveConflict = useCallback(async (choice: ConflictChoice) => {
