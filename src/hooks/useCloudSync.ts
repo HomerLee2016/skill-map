@@ -3,28 +3,23 @@ import { useAuth } from '../contexts/AuthContext';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 import {
   getActiveWorkspaceStorageKey,
-  getAllCompletedQuestions,
   onRevisionRecordsChanged,
   revisionStore,
 } from '../services/revisionDb';
 import {
   adoptLegacyRevisionRecords,
   fetchRemoteRevisionState,
-  replaceLocalWithRemote,
-  replaceRemoteWithLocal,
   syncRevisionRecords,
 } from '../services/revisionSync';
-import { ensureCloudWorkspace, fetchCloudWorkspace, pushWorkspaceContent } from '../services/cloudWorkspace';
+import { ensureCloudWorkspace } from '../services/cloudWorkspace';
 import { resolveContentConflict, runContentSync, type ConflictChoice as ContentChoice } from '../services/contentSyncRun';
-import { clearContentBase, hashContent, writeContentBase, type ItemRef } from '../services/contentSync';
+import type { ItemRef } from '../services/contentSync';
+import { applyConflictChoice, findSyncConflict } from '../services/syncConflictRun';
 import {
   isConflictResolved,
   isLegacyAdopted,
-  isSyncConflict,
   markConflictResolved,
   markLegacyAdopted,
-  setCloudPreferred,
-  summarizeSide,
   type ConflictChoice,
   type SideSummary,
 } from '../services/syncConflict';
@@ -42,6 +37,8 @@ import type { LastSync, SyncTrigger } from '../utils/syncStatus';
 const DEBOUNCE_MS = 2000;
 const AUTO_SYNC_KEY = 'skill-map-auto-sync';
 
+type RevisionAnswer = { blocked: Set<RevisionChangeKey>; remember: boolean };
+
 export interface PendingConflict {
   device: SideSummary;
   cloud: SideSummary;
@@ -50,7 +47,7 @@ export interface PendingConflict {
 /** A sync waiting for the user: lessons/tests on one side only, or a large revision change. */
 export type PendingReview =
   | { type: 'content'; items: ReviewItem[]; answer: (keep: Set<string> | null) => void }
-  | { type: 'revision'; rows: RevisionChangeRow[]; answer: (result: { blocked: Set<RevisionChangeKey>; remember: boolean } | null) => void; ignoreLocal: () => void };
+  | { type: 'revision'; rows: RevisionChangeRow[]; answer: (result: RevisionAnswer | null) => void; ignoreLocal: () => void };
 
 /** Thrown out of a paused revision sync when the user chose "Ignore this device": the sync stops, then the reset runs. */
 class IgnoreLocalRequested extends Error {}
@@ -128,6 +125,27 @@ export function useCloudSync() {
       setReview(next);
     }), []);
 
+  /** Pauses a sync that would add or delete many revision rows; "Ignore this device" abandons it (see runSync). */
+  const buildRevisionGuard = useCallback((userId: string, key: string): RevisionGuard => ({
+    remembered: readRememberedBlocks(userId, key),
+    ask: async (rows) => {
+      const answer = await askReview<RevisionAnswer | typeof IGNORE_LOCAL>((resolve) => ({
+        type: 'revision', rows, answer: resolve, ignoreLocal: () => resolve(IGNORE_LOCAL),
+      }));
+      if (answer === IGNORE_LOCAL) throw new IgnoreLocalRequested();
+      if (answer?.remember) writeRememberedBlocks(userId, key, new Set([...readRememberedBlocks(userId, key), ...answer.blocked]));
+      return answer;
+    },
+  }), [askReview]);
+
+  /** Runs the sync asked for while another was busy. */
+  const runQueuedSync = useCallback(() => {
+    const queued = rerunAfter.current;
+    if (!queued) return;
+    rerunAfter.current = null;
+    void runSyncRef.current(true, queued);
+  }, []);
+
   const runSync = useCallback(async (pushContent: boolean, requested: SyncTrigger): Promise<void> => {
     const trigger = manualActive.current ? 'manual' : requested;
     if (!supabase || !userId) return;
@@ -147,11 +165,9 @@ export function useCloudSync() {
       const content = localContentRef.current;
       let remote = await fetchRemoteRevisionState(supabase, key);
       if (!isConflictResolved(userId, key)) {
-        const [local, cloudContent] = await Promise.all([getAllCompletedQuestions(scope.store), fetchCloudWorkspace(supabase, key)]);
-        const device = summarizeSide(content, local);
-        const cloud = summarizeSide(cloudContent, remote.records);
-        if (isSyncConflict(device, cloud)) {
-          setConflict({ device, cloud });
+        const sides = await findSyncConflict(supabase, scope, remote, content);
+        if (sides) {
+          setConflict(sides);
           return;
         }
         markConflictResolved(userId, key);
@@ -165,17 +181,7 @@ export function useCloudSync() {
           remote = await fetchRemoteRevisionState(supabase, key);
         }
       }
-      const guard: RevisionGuard = {
-        remembered: readRememberedBlocks(userId, key),
-        ask: async (rows) => {
-          const answer = await askReview<{ blocked: Set<RevisionChangeKey>; remember: boolean } | typeof IGNORE_LOCAL>((resolve) => ({
-            type: 'revision', rows, answer: resolve, ignoreLocal: () => resolve(IGNORE_LOCAL),
-          }));
-          if (answer === IGNORE_LOCAL) throw new IgnoreLocalRequested();
-          if (answer?.remember) writeRememberedBlocks(userId, key, new Set([...readRememberedBlocks(userId, key), ...answer.blocked]));
-          return answer;
-        },
-      };
+      const guard = buildRevisionGuard(userId, key);
       await syncRevisionRecords(supabase, scope, remote, ownQuizTitles(), guard);
       if (pushContent && content) {
         const result = await runContentSync({
@@ -199,17 +205,15 @@ export function useCloudSync() {
     } finally {
       running.current = false;
       setIsSyncing(false);
-      const queued = rerunAfter.current;
-      if (!queued) manualActive.current = false;
+      if (!rerunAfter.current) manualActive.current = false;
       if (ignoreRequested) {
         rerunAfter.current = null;
         void resolveConflictRef.current('ignore-local');
-      } else if (queued) {
-        rerunAfter.current = null;
-        void runSyncRef.current(true, queued);
+      } else {
+        runQueuedSync();
       }
     }
-  }, [userId, currentScope, ownQuizTitles, recordVersions, showSyncedContent, askReview]);
+  }, [userId, currentScope, ownQuizTitles, recordVersions, showSyncedContent, buildRevisionGuard, runQueuedSync]);
   const runSyncRef = useRef(runSync);
   runSyncRef.current = runSync;
 
@@ -245,33 +249,18 @@ export function useCloudSync() {
     setIsSyncing(true);
     try {
       await ensureCloudWorkspace(supabase, key, workspaceNameRef.current);
-      const remote = await fetchRemoteRevisionState(supabase, key);
-      const content = localContentRef.current;
-      if (choice === 'cloud') {
-        await replaceLocalWithRemote(scope, remote.records);
-        setCloudPreferred(userId, key, true);
-      } else if (choice === 'ignore-local') {
-        // Like a fresh device: local records become the cloud's, the last-agreed hashes go, and the folder link is dropped.
-        await replaceLocalWithRemote(scope, remote.records);
-        clearContentBase(userId, key);
-        setCloudPreferred(userId, key, true);
-      } else if (choice === 'device') {
-        await replaceRemoteWithLocal(supabase, scope, remote.records, ownQuizTitles());
-        if (content) {
-          await pushWorkspaceContent(supabase, key, content, { prune: true });
-          writeContentBase(userId, key, hashContent(content));
-        }
-        setCloudPreferred(userId, key, false);
-      } else {
-        await syncRevisionRecords(supabase, scope, remote, ownQuizTitles());
-        if (content) {
-          const result = await runContentSync({ client: supabase, userId, workspaceKey: key, local: content, handle: handleRef.current });
+      await applyConflictChoice(choice, {
+        client: supabase, userId, scope,
+        remote: await fetchRemoteRevisionState(supabase, key),
+        content: localContentRef.current,
+        handle: handleRef.current,
+        ownTitles: ownQuizTitles(),
+        onContentSynced: (result) => {
           recordVersions(result.versions);
           if (result.changed) showSyncedContent(result.content);
           setContentConflicts(result.conflicts);
-        }
-        setCloudPreferred(userId, key, false);
-      }
+        },
+      });
       markConflictResolved(userId, key);
       setConflict(null);
       setError(null);
@@ -283,13 +272,9 @@ export function useCloudSync() {
     } finally {
       resetting.current = false;
       setIsSyncing(false);
-      const queued = rerunAfter.current;
-      if (queued) {
-        rerunAfter.current = null;
-        void runSyncRef.current(true, queued);
-      }
+      runQueuedSync();
     }
-  }, [userId, currentScope, refreshWorkspace, detachToCloudCopy, ownQuizTitles, recordVersions, showSyncedContent]);
+  }, [userId, currentScope, runQueuedSync, refreshWorkspace, detachToCloudCopy, ownQuizTitles, recordVersions, showSyncedContent]);
 
   resolveConflictRef.current = resolveConflict;
 
