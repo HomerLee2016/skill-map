@@ -1920,13 +1920,16 @@ body, html, #root {
   padding-left: 18px;
 }
 
-/* The risky choice sits apart from the three normal ones; phone buttons are full width and 44 px tall */
+/* The risky choice sits apart from the normal ones; phone buttons are full width and 44 px tall.
+   The confirm/backup/more rows are shared by two dialogs, so they do not depend on the dialog's class. */
 .sync-conflict-dialog .modal-actions { flex-wrap: wrap; }
 .sync-conflict-backup, .sync-conflict-more { justify-content: flex-start; margin-top: 0; }
 @media (max-width: 600px) {
   .sync-conflict-dialog .modal-actions { flex-direction: column; }
   .sync-conflict-dialog .modal-actions button { width: 100%; min-height: 44px; }
-  .sync-conflict-dialog .sync-conflict-confirm-actions { flex-direction: column-reverse; }
+  .sync-conflict-backup, .sync-conflict-more, .sync-conflict-confirm-actions { flex-direction: column; }
+  .sync-conflict-confirm-actions { flex-direction: column-reverse; }
+  .sync-conflict-backup button, .sync-conflict-more button, .sync-conflict-confirm-actions button { width: 100%; min-height: 44px; }
 }
 
 @media (max-width: 600px) {

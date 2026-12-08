@@ -12,14 +12,16 @@ export function SyncDialogs() {
 
   const { workspace, hasLocalContent, workspaceSelectionLabel } = useWorkspace();
 
+  const downloadBackup = () => downloadLocalBackup(workspaceSelectionLabel, hasLocalContent ? workspace : null);
+
   return (
     <>
       {contentConflicts.length > 0 && conflictsOpen && !conflict ? (
         <ContentConflictDialog refs={contentConflicts} busy={isSyncing} onChoose={(ref, choice) => { void resolveContent(ref, choice); }} onClose={() => setConflictsOpen(false)} />
       ) : null}
       {review?.type === 'content' ? <WorkspaceReviewDialog items={review.items} onDone={review.answer} /> : null}
-      {review?.type === 'revision' ? <RevisionGuardDialog rows={review.rows} onDone={review.answer} /> : null}
-      {conflict ? <SyncConflictDialog conflict={conflict} busy={isSyncing} onChoose={(choice) => { void resolveConflict(choice); }} onDownloadBackup={() => downloadLocalBackup(workspaceSelectionLabel, hasLocalContent ? workspace : null)} /> : null}
+      {review?.type === 'revision' ? <RevisionGuardDialog rows={review.rows} onDone={review.answer} onIgnoreLocal={review.ignoreLocal} onDownloadBackup={downloadBackup} /> : null}
+      {conflict ? <SyncConflictDialog conflict={conflict} busy={isSyncing} onChoose={(choice) => { void resolveConflict(choice); }} onDownloadBackup={downloadBackup} /> : null}
     </>
   );
 }

@@ -50,7 +50,11 @@ export interface PendingConflict {
 /** A sync waiting for the user: lessons/tests on one side only, or a large revision change. */
 export type PendingReview =
   | { type: 'content'; items: ReviewItem[]; answer: (keep: Set<string> | null) => void }
-  | { type: 'revision'; rows: RevisionChangeRow[]; answer: (result: { blocked: Set<RevisionChangeKey>; remember: boolean } | null) => void };
+  | { type: 'revision'; rows: RevisionChangeRow[]; answer: (result: { blocked: Set<RevisionChangeKey>; remember: boolean } | null) => void; ignoreLocal: () => void };
+
+/** Thrown out of a paused revision sync when the user chose "Ignore this device": the sync stops, then the reset runs. */
+class IgnoreLocalRequested extends Error {}
+const IGNORE_LOCAL = Symbol('ignore-local');
 
 function readAutoSync(): boolean {
   try {
@@ -74,6 +78,8 @@ export function useCloudSync() {
   const [autoSync, setAutoSyncState] = useState(readAutoSync);
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
   const running = useRef(false);
+  /** A conflict choice is being applied; syncs asked for meanwhile wait for it. */
+  const resetting = useRef(false);
   const rerunAfter = useRef<SyncTrigger | null>(null);
   // The re-read done by "Sync now" bumps workspaceVersion, which queues a second sync; both belong to the manual press.
   const manualActive = useRef(false);
@@ -125,7 +131,7 @@ export function useCloudSync() {
   const runSync = useCallback(async (pushContent: boolean, requested: SyncTrigger): Promise<void> => {
     const trigger = manualActive.current ? 'manual' : requested;
     if (!supabase || !userId) return;
-    if (running.current) {
+    if (running.current || resetting.current) {
       // A switch mid-sync must not be dropped: run again for the new workspace once this one ends.
       rerunAfter.current = trigger;
       return;
@@ -135,6 +141,7 @@ export function useCloudSync() {
     const { workspaceKey: key } = scope;
     running.current = true;
     setIsSyncing(true);
+    let ignoreRequested = false;
     try {
       await ensureCloudWorkspace(supabase, key, workspaceNameRef.current);
       const content = localContentRef.current;
@@ -161,7 +168,10 @@ export function useCloudSync() {
       const guard: RevisionGuard = {
         remembered: readRememberedBlocks(userId, key),
         ask: async (rows) => {
-          const answer = await askReview<{ blocked: Set<RevisionChangeKey>; remember: boolean }>((resolve) => ({ type: 'revision', rows, answer: resolve }));
+          const answer = await askReview<{ blocked: Set<RevisionChangeKey>; remember: boolean } | typeof IGNORE_LOCAL>((resolve) => ({
+            type: 'revision', rows, answer: resolve, ignoreLocal: () => resolve(IGNORE_LOCAL),
+          }));
+          if (answer === IGNORE_LOCAL) throw new IgnoreLocalRequested();
           if (answer?.remember) writeRememberedBlocks(userId, key, new Set([...readRememberedBlocks(userId, key), ...answer.blocked]));
           return answer;
         },
@@ -180,14 +190,21 @@ export function useCloudSync() {
       setError(null);
       setLastSync({ at: Date.now(), trigger });
     } catch (err) {
-      console.error(err);
-      setError(err instanceof Error ? err.message : 'Sync failed');
+      if (err instanceof IgnoreLocalRequested) {
+        ignoreRequested = true; // nothing was written; the reset runs once this sync has ended
+      } else {
+        console.error(err);
+        setError(err instanceof Error ? err.message : 'Sync failed');
+      }
     } finally {
       running.current = false;
       setIsSyncing(false);
       const queued = rerunAfter.current;
       if (!queued) manualActive.current = false;
-      if (queued) {
+      if (ignoreRequested) {
+        rerunAfter.current = null;
+        void resolveConflictRef.current('ignore-local');
+      } else if (queued) {
         rerunAfter.current = null;
         void runSyncRef.current(true, queued);
       }
@@ -218,10 +235,13 @@ export function useCloudSync() {
     void runSync(true, 'workspace');
   }, [runSync, workspaceVersion]);
 
+  const resolveConflictRef = useRef<(choice: ConflictChoice) => Promise<void>>(async () => {});
   const resolveConflict = useCallback(async (choice: ConflictChoice) => {
     const scope = currentScope();
     if (!supabase || !userId || !scope) return;
     const { workspaceKey: key } = scope;
+    // Other syncs wait while the choice is applied; one that was asked for meanwhile runs afterwards.
+    resetting.current = true;
     setIsSyncing(true);
     try {
       await ensureCloudWorkspace(supabase, key, workspaceNameRef.current);
@@ -261,9 +281,17 @@ export function useCloudSync() {
       console.error(err);
       setError(err instanceof Error ? err.message : 'Sync failed');
     } finally {
+      resetting.current = false;
       setIsSyncing(false);
+      const queued = rerunAfter.current;
+      if (queued) {
+        rerunAfter.current = null;
+        void runSyncRef.current(true, queued);
+      }
     }
   }, [userId, currentScope, refreshWorkspace, detachToCloudCopy, ownQuizTitles, recordVersions, showSyncedContent]);
+
+  resolveConflictRef.current = resolveConflict;
 
   /** The user picks, per conflicting item, the cloud's version or this device's. */
   const resolveContent = useCallback(async (ref: ItemRef, choice: ContentChoice) => {
