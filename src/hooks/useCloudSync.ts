@@ -26,6 +26,7 @@ import {
   type ConflictChoice,
   type SideSummary,
 } from '../services/syncConflict';
+import { useSyncGate } from './useSyncGate';
 import { useSyncReview, IgnoreLocalRequested } from './useSyncReview';
 import { supabase } from '../lib/supabaseClient';
 import type { WorkspaceContent } from '../services/workspaceTypes';
@@ -71,12 +72,7 @@ export function useCloudSync() {
   const { review, askContentReview, buildRevisionGuard, cancelReview } = useSyncReview();
   const [autoSync, setAutoSyncState] = useState(readAutoSync);
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
-  const running = useRef(false);
-  /** A conflict choice is being applied; syncs asked for meanwhile wait for it. */
-  const resetting = useRef(false);
-  const rerunAfter = useRef<SyncTrigger | null>(null);
-  // The re-read done by "Sync now" bumps workspaceVersion, which queues a second sync; both belong to the manual press.
-  const manualActive = useRef(false);
+  const gate = useSyncGate();
   const userId = user?.id ?? null;
   // A selected folder (or import) is the working copy; without one the cloud copy is shown, so nothing local to upload.
   const localContent = hasLocalContent ? workspace : null;
@@ -112,11 +108,9 @@ export function useCloudSync() {
 
   /** Runs the sync asked for while another was busy. */
   const runQueuedSync = useCallback(() => {
-    const queued = rerunAfter.current;
-    if (!queued) return;
-    rerunAfter.current = null;
-    void runSyncRef.current(true, queued);
-  }, []);
+    const queued = gate.takeQueued();
+    if (queued) void runSyncRef.current(true, queued);
+  }, [gate]);
 
   /** Two-way sync of lessons, tests, roadmaps and folders; shows what was pulled and what conflicts. */
   const syncContent = useCallback(async (userId: string, key: string, content: WorkspaceContent) => {
@@ -131,17 +125,14 @@ export function useCloudSync() {
   }, [askContentReview, recordVersions, showSyncedContent]);
 
   const runSync = useCallback(async (pushContent: boolean, requested: SyncTrigger): Promise<void> => {
-    const trigger = manualActive.current ? 'manual' : requested;
+    const trigger = gate.triggerFor(requested);
     if (!supabase || !userId) return;
-    if (running.current || resetting.current) {
-      // A switch mid-sync must not be dropped: run again for the new workspace once this one ends.
-      rerunAfter.current = trigger;
-      return;
-    }
+    // A switch mid-sync must not be dropped: it runs again for the new workspace once this one ends.
+    if (gate.deferIfBusy(trigger)) return;
     const scope = currentScope();
     if (!scope) return; // loading; the workspaceVersion bump after the load syncs it
     const { workspaceKey: key } = scope;
-    running.current = true;
+    gate.startSync();
     setIsSyncing(true);
     let ignoreRequested = false;
     try {
@@ -171,31 +162,30 @@ export function useCloudSync() {
         setError(err instanceof Error ? err.message : 'Sync failed');
       }
     } finally {
-      running.current = false;
+      gate.endSync();
       setIsSyncing(false);
-      if (!rerunAfter.current) manualActive.current = false;
+      gate.settleManual();
       if (ignoreRequested) {
-        rerunAfter.current = null;
+        gate.dropQueued();
         void resolveConflictRef.current('ignore-local');
       } else {
         runQueuedSync();
       }
     }
-  }, [userId, currentScope, ownQuizTitles, recordVersions, showSyncedContent, buildRevisionGuard, syncContent, runQueuedSync]);
+  }, [userId, gate, currentScope, ownQuizTitles, buildRevisionGuard, syncContent, runQueuedSync]);
   const runSyncRef = useRef(runSync);
   runSyncRef.current = runSync;
 
   /** Re-reads the folder (or the cloud copy on a phone) first so files added since it was loaded are uploaded / pulled in. */
   const syncNow = useCallback(async () => {
-    manualActive.current = true;
+    gate.startManual();
     try {
       await refreshWorkspace();
     } catch (err) {
       console.error(err);
     }
     await runSync(true, 'manual');
-    // A sync that bailed out early never reaches its finally block.
-    if (!running.current && !rerunAfter.current) manualActive.current = false;
+    gate.settleManual();
   }, [refreshWorkspace, runSync]);
 
   useEffect(() => {
@@ -212,7 +202,7 @@ export function useCloudSync() {
     if (!supabase || !userId || !scope) return;
     const { workspaceKey: key } = scope;
     // Other syncs wait while the choice is applied; one that was asked for meanwhile runs afterwards.
-    resetting.current = true;
+    gate.startReset();
     setIsSyncing(true);
     try {
       await ensureCloudWorkspace(supabase, key, workspaceNameRef.current);
@@ -237,7 +227,7 @@ export function useCloudSync() {
       console.error(err);
       setError(err instanceof Error ? err.message : 'Sync failed');
     } finally {
-      resetting.current = false;
+      gate.endReset();
       setIsSyncing(false);
       runQueuedSync();
     }
