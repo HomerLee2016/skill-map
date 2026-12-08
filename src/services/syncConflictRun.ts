@@ -45,17 +45,17 @@ export interface ChoiceContext {
 type ChoiceHandler = (ctx: ChoiceContext) => Promise<void>;
 
 /** Local records become an exact copy of the cloud's; this workspace shows its cloud copy from now on. */
-const useCloud: ChoiceHandler = async ({ userId, scope, remote }) => {
+const replaceWithCloud: ChoiceHandler = async ({ userId, scope, remote }) => {
   await replaceLocalWithRemote(scope, remote.records);
   setCloudPreferred(userId, scope.workspaceKey, true);
 };
 
 const choiceHandlers: Record<ConflictChoice, ChoiceHandler> = {
-  cloud: useCloud,
+  cloud: replaceWithCloud,
 
   // Like a fresh device: as "cloud", plus the last-agreed hashes go. The caller also drops the folder link.
   'ignore-local': async (ctx) => {
-    await useCloud(ctx);
+    await replaceWithCloud(ctx);
     clearContentBase(ctx.userId, ctx.scope.workspaceKey);
   },
 
