@@ -11,7 +11,8 @@ export interface SideSummary {
   stars: number;
 }
 
-export type ConflictChoice = 'merge' | 'cloud' | 'device';
+/** 'ignore-local' = treat this browser as a new device: drop its local data and workspace link, then load the cloud copy. */
+export type ConflictChoice = 'merge' | 'cloud' | 'device' | 'ignore-local';
 
 export function summarizeSide(content: WorkspaceContent | null, records: CompletedQuestionRecord[]): SideSummary {
   return { ...countContent(content), questions: records.length, stars: calcTotalStars(records) };

@@ -146,6 +146,10 @@ export function writeContentBase(userId: string, workspaceKey: string, base: Has
   } catch { /* storage unavailable: the next sync falls back to "local wins" for differing items */ }
 }
 
+export function clearContentBase(userId: string, workspaceKey: string): void {
+  try { localStorage.removeItem(baseStorageKey(userId, workspaceKey)); } catch { /* nothing stored */ }
+}
+
 export function describeRef(ref: ItemRef): string {
   const [kind, id] = ref.split(':');
   if (kind === 'structure') return `${id} folders`;

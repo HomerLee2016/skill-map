@@ -62,6 +62,8 @@ interface WorkspaceContextValue extends ContentEditing {
   /** Asks the browser for folder access (needs a click) and loads the folder. */
   reconnectFolder: () => Promise<void>;
   refreshWorkspace: () => Promise<void>;
+  /** Drops this device's folder/import link for the open workspace and shows its cloud copy instead (the folder's files are untouched). */
+  detachToCloudCopy: () => Promise<void>;
   refreshWorkspaceHistoryCounts: () => Promise<void>;
   /** Writes to the selected folder and, when signed in, to the user's cloud workspace. True if either succeeded. */
   persistRoadmap: (roadmap: SavedRoadmap) => Promise<boolean>;
@@ -196,6 +198,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       fallbackLabel: workspaceSelectionLabel,
     });
   }, [loadWorkspaceFor, selectedDirectoryHandle, workspaceKey, workspaceSelectionLabel]);
+
+  const detachToCloudCopy = useCallback(async () => {
+    setSelectedDirectoryHandle(null);
+    setFolderToReconnect(null);
+    writePersistedWorkspaceSelection({ name: workspaceSelectionLabel, path: workspaceSelectionLabel, cloudKey: workspaceKey });
+    await loadWorkspaceFor({ handle: null, cloudKey: workspaceKey, fallbackLabel: workspaceSelectionLabel });
+  }, [loadWorkspaceFor, workspaceKey, workspaceSelectionLabel]);
 
   const [workspaceDueCounts, setWorkspaceDueCounts] = useState<Record<string, number>>({});
 
@@ -436,10 +445,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refreshCloudWorkspaces,
     removeWorkspace,
     refreshWorkspace,
+    detachToCloudCopy,
     refreshWorkspaceHistoryCounts,
     persistRoadmap,
     persistStructure,
-  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, refreshCloudWorkspaces, removeWorkspace]);
+  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, refreshCloudWorkspaces, removeWorkspace]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

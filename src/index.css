@@ -1920,6 +1920,28 @@ body, html, #root {
   padding-left: 18px;
 }
 
+/* Large revision change: the ignore button shares the Reset/Cancel/Apply row, pinned to the left; on phone it gets its own full-width row below */
+.split-review-actions { justify-content: space-between; align-items: center; }
+.split-review-main { display: flex; gap: 10px; }
+.split-review-ignore { order: -1; }
+@media (max-width: 600px) {
+  .split-review-actions { flex-direction: column; align-items: stretch; }
+  .split-review-main { justify-content: flex-end; }
+  .split-review-ignore { order: 0; min-height: 44px; }
+}
+
+/* The risky choice sits apart from the normal ones; phone buttons are full width and 44 px tall.
+   The confirm/backup/more rows are shared by two dialogs, so they do not depend on the dialog's class. */
+.sync-conflict-dialog .modal-actions { flex-wrap: wrap; }
+.sync-conflict-backup, .sync-conflict-more { justify-content: flex-start; margin-top: 0; }
+@media (max-width: 600px) {
+  .sync-conflict-dialog .modal-actions { flex-direction: column; }
+  .sync-conflict-dialog .modal-actions button { width: 100%; min-height: 44px; }
+  .sync-conflict-backup, .sync-conflict-more, .sync-conflict-confirm-actions { flex-direction: column; }
+  .sync-conflict-confirm-actions { flex-direction: column-reverse; }
+  .sync-conflict-backup button, .sync-conflict-more button, .sync-conflict-confirm-actions button { width: 100%; min-height: 44px; }
+}
+
 @media (max-width: 600px) {
   .sync-conflict-sides {
     flex-direction: column;
