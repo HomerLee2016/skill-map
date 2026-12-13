@@ -1,13 +1,14 @@
 # Spanish 01 Demo
 
-Welcome to **Skill Map**. This lesson is loaded from a markdown file in `src/data/lessons/`.
+This is a small sample lesson. Lessons are plain Markdown, so you can write your own the same way.
 
-## What you can do
+## Try these
 
-- Browse **Roadmaps** to plan and track skills as a visual graph.
-- Read **Lessons** like this one for written content.
-- Take **Tests** (coming soon) for multiple-choice practice.
+- **Hola**: hello
+- **Gracias**: thank you
+- **Por favor**: please
+- **Adiós**: goodbye
 
-## Adding more lessons
+## Next step
 
-Create a new `.md` file in `src/data/lessons/`. The first `# heading` becomes the lesson title in the sidebar.
+Open the **Tests** tab and answer a few questions, then check **Revision** later to see them come back.
