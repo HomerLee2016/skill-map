@@ -52,6 +52,11 @@ export async function saveLocalWorkspace(key: string, name: string, content: Wor
   await open().workspaces.put({ key, name, content, updatedAt: new Date().toISOString() });
 }
 
+/** Changes only the display name; the key (and so the revision records) stays. */
+export async function renameLocalWorkspace(key: string, name: string): Promise<void> {
+  await open().workspaces.update(key, { name: name.trim().slice(0, 200) });
+}
+
 /** Creates a new browser workspace from content (a Demo copy, a zip import) and returns its key. */
 export async function createLocalWorkspace(name: string, content: WorkspaceContent): Promise<LocalWorkspaceInfo> {
   const info = { key: newLocalWorkspaceKey(), name: name.trim().slice(0, 200) || 'Local workspace' };

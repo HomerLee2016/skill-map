@@ -104,6 +104,7 @@ async function run() {
     await stubPicker(page, 'ws-alpha');
     await page.locator('.top-bar-workspace-trigger').click();
     await page.locator('.top-bar-workspace-menu-item--action').click();
+    await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Browse from local' }).click();
     await waitIdle(page);
     await expectWorkspaceContent(page, 'ws-alpha', 'after select');
 
@@ -111,6 +112,7 @@ async function run() {
     await stubPicker(page, 'ws-beta');
     await page.locator('.top-bar-workspace-trigger').click();
     await page.locator('.top-bar-workspace-menu-item--action').click();
+    await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Browse from local' }).click();
     await waitIdle(page);
     await expectWorkspaceContent(page, 'ws-beta', 'after second select');
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveWorkspaceStorageKey } from '../services/workspaceKey';
-import { localFolderTitle, mergeWorkspaceLists } from './workspaceList';
+import { localFolderTitle, mergeWorkspaceLists, uniqueWorkspaceName, workspaceNameProblem } from './workspaceList';
 
 test('a workspace imported on the PC shows up once on a phone with only cloud rows', () => {
   const list = mergeWorkspaceLists([], [{ key: 'workspace-aaaa', name: 'spanish' }]);
@@ -54,4 +54,18 @@ test('a workspace stored in this browser is listed once, and joins its cloud cop
   assert.deepEqual(alone, [{ key: 'local-aaaa', name: 'Demo copy', inCloud: false, browser: true }]);
   const synced = mergeWorkspaceLists([], [{ key: 'local-aaaa', name: 'Demo copy' }], {}, [{ key: 'local-aaaa', name: 'Demo copy' }]);
   assert.deepEqual(synced, [{ key: 'local-aaaa', name: 'Demo copy', inCloud: true, browser: true }]);
+});
+
+test('a name already in use gets the next free number', () => {
+  assert.equal(uniqueWorkspaceName('Demo copy', []), 'Demo copy');
+  assert.equal(uniqueWorkspaceName('Demo copy', ['Demo copy']), 'Demo copy 2');
+  assert.equal(uniqueWorkspaceName('Demo copy', ['Demo copy', 'demo copy 2 ']), 'Demo copy 3');
+  assert.equal(uniqueWorkspaceName('  ', []), 'Workspace');
+});
+
+test('a rename needs a free, non-empty name', () => {
+  assert.equal(workspaceNameProblem('  ', []), 'Type a name.');
+  assert.equal(workspaceNameProblem('Spanish', ['spanish']), 'Another workspace already has this name.');
+  assert.equal(workspaceNameProblem('x'.repeat(201), []), 'Use at most 200 characters.');
+  assert.equal(workspaceNameProblem('Spanish 2', ['Spanish']), null);
 });

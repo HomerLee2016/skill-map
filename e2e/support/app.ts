@@ -57,7 +57,8 @@ export async function pickLocalFolder(page: Page, name: string, files: Record<st
     (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(name);
   }, { name, files });
   await page.locator('.top-bar-workspace-trigger').click();
-  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Browse from local' }).click();
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: '+ Browse from local' }).click();
   await expect(page.locator('.top-bar-workspace-label')).toHaveText(name, { timeout: 15_000 });
   await page.waitForTimeout(1500);
 }

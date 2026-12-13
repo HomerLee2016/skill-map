@@ -123,7 +123,8 @@ async function selectOnPc(page: Page, name: Name) {
     (window as any).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(n);
   }, name);
   await page.locator('.top-bar-workspace-trigger').click();
-  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Browse from local' }).click();
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: '+ Browse from local' }).click();
   await page.waitForFunction(() => !document.querySelector('.top-bar-workspace-trigger')?.textContent?.includes('Loading'));
   await page.waitForTimeout(1800);
 }
@@ -185,7 +186,7 @@ async function run() {
   await openMenu(page);
   let menu = await page.locator('.top-bar-workspace-menu').innerText();
   check('phone lists the workspaces imported on the PC', menu.includes('ws-spanish') && menu.includes('ws-japanese'), menu.replace(/\n/g, ' | '));
-  check('phone menu offers folder and zip import', menu.includes('Browse from local') && menu.includes('Import .zip'));
+  check('phone menu offers Manage workspaces', menu.includes('Manage workspaces'));
   await shot(page, 'phone-menu');
 
   await page.locator('.top-bar-workspace-menu-item', { hasText: 'ws-japanese' }).first().click();
@@ -230,6 +231,7 @@ async function run() {
 
   // ---- Remove: typed name required; keeps the cloud copy unless asked
   await openMenu(page);
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
   await page.locator('button[aria-label="Remove ws-german"]').click();
   await page.waitForTimeout(300);
   await shot(page, 'phone-remove-dialog');
@@ -260,6 +262,7 @@ async function run() {
   await seedOpfs(p2);
   await selectOnPc(p2, 'ws-spanish');
   await openMenu(p2);
+  await p2.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
   await p2.locator('button[aria-label="Remove ws-spanish"]').click();
   const d2 = p2.locator('.modal-dialog');
   await shot(p2, 'pc-remove-dialog');
@@ -272,6 +275,7 @@ async function run() {
   await openMenu(p2);
   const menu2 = await p2.locator('.top-bar-workspace-menu').innerText();
   check('the workspace is still listed (cloud only)', menu2.includes('ws-spanish'));
+  await p2.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
   await p2.locator('button[aria-label="Remove ws-spanish"]').click();
   await p2.locator('.modal-dialog input.modal-input').fill('ws-spanish');
   await p2.locator('.modal-dialog .remove-confirm').click();

@@ -5,6 +5,7 @@ import {
   deleteLocalWorkspace,
   listLocalWorkspaces,
   readLocalWorkspace,
+  renameLocalWorkspace,
   saveLocalWorkspace,
   withRoadmap,
   withStructure,
@@ -16,6 +17,7 @@ import {
   ensureCloudWorkspace,
   fetchCloudWorkspace,
   listCloudWorkspaces,
+  renameCloudWorkspace,
   saveCloudRoadmap,
   saveCloudStructure,
   type CloudWorkspaceInfo,
@@ -34,6 +36,7 @@ import {
   readPersistedWorkspaceHandle,
   readPersistedWorkspaceHandleForSelection,
 } from '../services/workspaceHandleStore';
+import { uniqueWorkspaceName, workspaceNameProblem } from '../utils/workspaceList';
 import { useWorkspaceHistory } from '../hooks/useWorkspaceHistory';
 import { useContentEditing, type ContentEditing } from '../hooks/useContentEditing';
 import {
@@ -68,6 +71,10 @@ interface WorkspaceContextValue extends ContentEditing {
   isBrowserWorkspace: boolean;
   /** Makes a new browser workspace from content (a Demo copy, a zip) and opens it. */
   createBrowserWorkspace: (name: string, content: WorkspaceContent) => Promise<LocalWorkspaceInfo>;
+  /** `name`, or `name 2`, `name 3`... when another workspace (folder, cloud or browser) already has it. */
+  uniqueWorkspaceName: (name: string) => string;
+  /** Changes a workspace's display name (browser and cloud copies; folder workspaces keep the folder's name). Throws when the name cannot be used. */
+  renameWorkspace: (target: { key: string; name: string; local?: { name: string; path: string }; browser?: boolean; inCloud: boolean }, newName: string) => Promise<void>;
   openBrowserWorkspace: (entry: LocalWorkspaceInfo) => Promise<void>;
   refreshCloudWorkspaces: () => Promise<void>;
   /** Forgets the workspace on this device; with `alsoCloud` it also deletes the user's cloud copy (all devices). */
@@ -398,12 +405,46 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     await loadWorkspaceFor({ handle: null, browserKey: entry.key, fallbackLabel: entry.name });
   }, [loadWorkspaceFor]);
 
+  const takenNames = useMemo(
+    () => [...browserWorkspaces, ...cloudWorkspaces, ...workspaceHistory].map((entry) => entry.name),
+    [browserWorkspaces, cloudWorkspaces, workspaceHistory],
+  );
+  const uniqueName = useCallback((name: string) => uniqueWorkspaceName(name, takenNames), [takenNames]);
+
   const createBrowserWorkspace = useCallback(async (name: string, content: WorkspaceContent) => {
-    const created = await createLocalWorkspace(name, content);
+    const created = await createLocalWorkspace(uniqueName(name), content);
     await refreshBrowserWorkspaces();
     await openBrowserWorkspace(created);
     return created;
-  }, [refreshBrowserWorkspaces, openBrowserWorkspace]);
+  }, [refreshBrowserWorkspaces, openBrowserWorkspace, uniqueName]);
+
+  const renameWorkspace = useCallback(async (
+    target: { key: string; name: string; local?: { name: string; path: string }; browser?: boolean; inCloud: boolean },
+    newName: string,
+  ) => {
+    if (target.local) throw new Error("A folder workspace takes the folder's name. Rename the folder instead.");
+    const name = newName.trim();
+    const others = [...browserWorkspaces, ...cloudWorkspaces].filter((entry) => entry.key !== target.key).map((entry) => entry.name);
+    const problem = workspaceNameProblem(name, [...others, ...workspaceHistory.map((entry) => entry.name)]);
+    if (problem) throw new Error(problem);
+    if (name === target.name) return;
+    if (target.inCloud) {
+      if (!supabase || !userId) throw new Error('Sign in to rename the cloud copy.');
+      await renameCloudWorkspace(supabase, target.key, name);
+    }
+    if (target.browser) {
+      await renameLocalWorkspace(target.key, name);
+      if (browserRef.current?.key === target.key) browserRef.current = { key: target.key, name };
+    }
+    await Promise.all([refreshBrowserWorkspaces(), refreshCloudWorkspaces()]);
+    if (target.key === workspaceKey) {
+      // The sync names the cloud row after this label, so it has to change with the name.
+      setWorkspaceSelectionLabel(name);
+      document.title = `Skill Map · ${name}`;
+      const selection = readPersistedWorkspaceSelection();
+      if (selection?.cloudKey === target.key) writePersistedWorkspaceSelection({ ...selection, name, path: name });
+    }
+  }, [browserWorkspaces, cloudWorkspaces, workspaceHistory, userId, workspaceKey, refreshBrowserWorkspaces, refreshCloudWorkspaces]);
 
   const importWorkspace = useCallback(async (imported: ImportedWorkspace) => {
     if (!hasImportedContent(imported)) {
@@ -526,6 +567,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     browserWorkspaces,
     isBrowserWorkspace,
     createBrowserWorkspace,
+    uniqueWorkspaceName: uniqueName,
+    renameWorkspace,
     openBrowserWorkspace,
     refreshCloudWorkspaces,
     removeWorkspace,
@@ -534,7 +577,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refreshWorkspaceHistoryCounts,
     persistRoadmap,
     persistStructure,
-  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, browserWorkspaces, isBrowserWorkspace, createBrowserWorkspace, openBrowserWorkspace, refreshCloudWorkspaces, removeWorkspace]);
+  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, browserWorkspaces, isBrowserWorkspace, createBrowserWorkspace, uniqueName, renameWorkspace, openBrowserWorkspace, refreshCloudWorkspaces, removeWorkspace]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

@@ -3,11 +3,12 @@ import { MeButton, SyncButton } from './TopBarAccount';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 import type { PageId } from '../types';
 import { handleWorkspaceTriggerClick } from './workspaceTrigger';
-import { RemoveWorkspaceDialog } from './RemoveWorkspaceDialog';
+import { ManageWorkspacesDialog } from './ManageWorkspacesDialog';
+import { WorkspaceMarkers } from './WorkspaceMarkers';
 import { MergeWorkspaceDialog } from './MergeWorkspaceDialog';
 import { DuplicateWorkspaceDialog } from './DuplicateWorkspaceDialog';
 import { useAuth } from '../contexts/AuthContext';
-import { localFolderTitle, mergeWorkspaceLists, type WorkspaceListEntry } from '../utils/workspaceList';
+import { mergeWorkspaceLists, type WorkspaceListEntry } from '../utils/workspaceList';
 import { downloadWorkspaceZip } from '../services/workspaceExport';
 import { buildImportedWorkspace, filesFromFileList, filesFromZip } from '../services/workspaceImport';
 
@@ -35,7 +36,6 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
     selectWorkspaceFromHistory,
     selectCloudWorkspace,
     importWorkspace,
-    removeWorkspace,
     readWorkspaceContent,
     refreshCloudWorkspaces,
     cloudWorkspaces,
@@ -51,13 +51,13 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
   const { user } = useAuth();
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
-  const [pendingRemoval, setPendingRemoval] = useState<WorkspaceListEntry | null>(null);
   const [isMergeOpen, setIsMergeOpen] = useState(false);
   const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
   const hasDirectoryPicker = typeof window !== 'undefined' && typeof (window as Window & { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
   const workspaceEntries = mergeWorkspaceLists(workspaceHistory, cloudWorkspaces, workspaceDueCounts, browserWorkspaces);
   const hasWorkspace = Boolean(selectedDirectoryHandle) || cloudWorkspaces.length > 0 || browserWorkspaces.length > 0;
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
+  const [isManageOpen, setIsManageOpen] = useState(false);
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const navRef = useRef<HTMLDivElement | null>(null);
@@ -192,80 +192,25 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
               <div className="top-bar-workspace-menu-section">
                 <div className="top-bar-workspace-menu-title">Workspaces</div>
                 {workspaceEntries.map((entry) => (
-                  <div key={entry.key} className="top-bar-workspace-menu-item-row">
-                    <button
-                      type="button"
-                      className="top-bar-workspace-menu-item"
-                      onClick={() => { void handleOpenWorkspace(entry); }}
-                    >
-                      <span className="top-bar-workspace-menu-item-label">{entry.name}</span>
-                      {entry.local ? <span className="top-bar-workspace-local" title={localFolderTitle(entry.local)}>📁</span> : null}
-                      {entry.browser && !entry.inCloud ? (
-                        <span className="top-bar-workspace-cloud top-bar-workspace-cloud--off" role="img" aria-label="Not backed up: stored only in this browser" title="Not backed up: stored only in this browser. Sign in to save it to your account.">
-                          ☁<span className="top-bar-workspace-cloud-x" aria-hidden="true">✕</span>
-                        </span>
-                      ) : null}
-                      {entry.inCloud ? <span className="top-bar-workspace-cloud" title="Saved in your account">☁</span> : null}
-                      {typeof entry.pendingCount === 'number' ? (
-                        <span className="top-bar-workspace-badge">{entry.pendingCount}</span>
-                      ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      className="top-bar-workspace-menu-remove top-bar-workspace-menu-download"
-                      onClick={() => { void handleDownloadWorkspace(entry); }}
-                      aria-label={`Download ${entry.name} as ZIP`}
-                      title={`Download ${entry.name} as ZIP`}
-                    >
-                      ⬇️
-                    </button>
-                    <button
-                      type="button"
-                      className="top-bar-workspace-menu-remove"
-                      onClick={() => { setIsWorkspaceMenuOpen(false); setPendingRemoval(entry); }}
-                      aria-label={`Remove ${entry.name}`}
-                      title={`Remove ${entry.name}`}
-                    >
-                      🗑️
-                    </button>
-                  </div>
+                  <button
+                    key={entry.key}
+                    type="button"
+                    className="top-bar-workspace-menu-item"
+                    onClick={() => { void handleOpenWorkspace(entry); }}
+                  >
+                    <span className="top-bar-workspace-menu-item-label">{entry.name}</span>
+                    <WorkspaceMarkers entry={entry} />
+                  </button>
                 ))}
               </div>
             ) : null}
             <button
               type="button"
               className="top-bar-workspace-menu-item top-bar-workspace-menu-item--action"
-              onClick={() => { void handleSelectWorkspace(); }}
+              onClick={() => { setIsWorkspaceMenuOpen(false); setIsManageOpen(true); }}
             >
-              + Browse from local
+              Manage workspaces…
             </button>
-            {user && workspaceEntries.some((entry) => entry.inCloud) ? (
-              <button
-                type="button"
-                className="top-bar-workspace-menu-item top-bar-workspace-menu-item--action"
-                onClick={() => { setIsWorkspaceMenuOpen(false); setIsDuplicateOpen(true); }}
-              >
-                ⧉ Duplicate workspace…
-              </button>
-            ) : null}
-            {user && workspaceEntries.filter((entry) => entry.inCloud).length >= 2 ? (
-              <button
-                type="button"
-                className="top-bar-workspace-menu-item top-bar-workspace-menu-item--action"
-                onClick={() => { setIsWorkspaceMenuOpen(false); setIsMergeOpen(true); }}
-              >
-                ⇄ Merge workspaces…
-              </button>
-            ) : null}
-            {hasDirectoryPicker ? null : (
-              <button
-                type="button"
-                className="top-bar-workspace-menu-item top-bar-workspace-menu-item--action"
-                onClick={() => { setIsWorkspaceMenuOpen(false); zipInputRef.current?.click(); }}
-              >
-                + Import .zip
-              </button>
-            )}
           </div>
         ) : null}
         <input
@@ -286,18 +231,18 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
       </div>
       {isDuplicateOpen ? <DuplicateWorkspaceDialog entries={workspaceEntries} onClose={() => setIsDuplicateOpen(false)} /> : null}
       {isMergeOpen ? <MergeWorkspaceDialog entries={workspaceEntries} onClose={() => setIsMergeOpen(false)} /> : null}
-      {pendingRemoval ? (
-        <RemoveWorkspaceDialog
-          entry={pendingRemoval}
-          canDeleteCloud={Boolean(user)}
-          onCancel={() => setPendingRemoval(null)}
-          onConfirm={async (alsoCloud) => {
-            await removeWorkspace(
-              { key: pendingRemoval.key, name: pendingRemoval.name, local: pendingRemoval.local, browser: pendingRemoval.browser },
-              { alsoCloud },
-            );
-            setPendingRemoval(null);
-          }}
+      {isManageOpen ? (
+        <ManageWorkspacesDialog
+          entries={workspaceEntries}
+          signedIn={Boolean(user)}
+          canImportZip={!hasDirectoryPicker}
+          onOpen={(entry) => { setIsManageOpen(false); void handleOpenWorkspace(entry); }}
+          onDownload={(entry) => { void handleDownloadWorkspace(entry); }}
+          onBrowse={() => { setIsManageOpen(false); void handleSelectWorkspace(); }}
+          onImportZip={() => { setIsManageOpen(false); zipInputRef.current?.click(); }}
+          onDuplicate={() => { setIsManageOpen(false); setIsDuplicateOpen(true); }}
+          onMerge={() => { setIsManageOpen(false); setIsMergeOpen(true); }}
+          onClose={() => setIsManageOpen(false)}
         />
       ) : null}
       <div className="top-bar-account">

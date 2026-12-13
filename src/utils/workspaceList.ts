@@ -56,3 +56,25 @@ export function localFolderTitle(local: { name: string; path: string }): string 
     ? `Linked to local folder: ${location}`
     : `Linked to local folder: ${location} (the browser shares only the folder name, not its full path)`;
 }
+
+export const MAX_WORKSPACE_NAME = 200;
+
+/** `name`, or `name 2`, `name 3`... when that name is already taken (case-insensitive, trimmed). */
+export function uniqueWorkspaceName(name: string, taken: readonly string[]): string {
+  const base = name.trim().slice(0, MAX_WORKSPACE_NAME) || 'Workspace';
+  const used = new Set(taken.map((value) => value.trim().toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let number = 2; ; number += 1) {
+    const candidate = `${base} ${number}`;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+/** Why a typed name cannot be used for a rename, or null when it is fine. `taken` holds the other workspaces' names. */
+export function workspaceNameProblem(name: string, taken: readonly string[]): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return 'Type a name.';
+  if (trimmed.length > MAX_WORKSPACE_NAME) return `Use at most ${MAX_WORKSPACE_NAME} characters.`;
+  if (taken.some((value) => value.trim().toLowerCase() === trimmed.toLowerCase())) return 'Another workspace already has this name.';
+  return null;
+}

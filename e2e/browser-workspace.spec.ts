@@ -1,5 +1,6 @@
 // W: workspaces stored in this browser (IndexedDB) when signed out.
 import { expect, test } from './support/test';
+import { ANN } from './support/fakeBackend';
 import { goTo, loadDemoWorkspace, openApp } from './support/app';
 
 test.use({ user: null });
@@ -26,4 +27,96 @@ test('W-01 signed out: Import copy stores the Demo in this browser, edits surviv
   await goTo(page, 'Lessons');
   if (await page.locator('.mobile-nav').isVisible()) { await page.getByRole('button', { name: 'Toggle sidebar' }).click(); await page.waitForTimeout(400); }
   await expect(page.locator('.page-panel--active button.lessons-item', { hasText: 'Browser stored lesson' })).toBeVisible();
+});
+
+const manage = (page: import('@playwright/test').Page) => page.locator('.manage-ws-dialog');
+
+async function openManage(page: import('@playwright/test').Page) {
+  await page.locator('.top-bar-workspace-trigger').click();
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await expect(manage(page)).toBeVisible();
+}
+
+test('W-02 the dropdown only lists workspaces and Manage workspaces', async ({ page }) => {
+  await openApp(page);
+  await loadDemoWorkspace(page);
+  await page.locator('.top-bar-workspace-trigger').click();
+  const menu = page.locator('.top-bar-workspace-menu');
+  await expect(menu.locator('.top-bar-workspace-menu-item')).toHaveText([/Demo copy/, /Manage workspaces/]);
+  await expect(menu.getByRole('button', { name: /Remove|Download|Browse|Duplicate|Merge/ })).toHaveCount(0);
+});
+
+test('W-03 importing the Demo twice numbers the second copy', async ({ page }) => {
+  await openApp(page);
+  await loadDemoWorkspace(page);
+  await goTo(page, 'Sharing hub');
+  await page.locator('[data-tour="demo-action"]').click();
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy 2');
+  await page.locator('[data-tour="demo-action"]').click();
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy 3');
+  await openManage(page);
+  await expect(manage(page).locator('.manage-ws-name')).toHaveText(['Demo copy 3', 'Demo copy 2', 'Demo copy']);
+});
+
+test('W-04 rename a browser workspace: the name sticks after a reload; a taken name is refused', async ({ page }) => {
+  await openApp(page);
+  await loadDemoWorkspace(page);
+  await goTo(page, 'Sharing hub');
+  await page.locator('[data-tour="demo-action"]').click();
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy 2');
+
+  await openManage(page);
+  await manage(page).getByRole('button', { name: 'Rename Demo copy 2' }).click();
+  await manage(page).getByLabel('New name for Demo copy 2').fill('demo COPY');
+  await manage(page).getByRole('button', { name: 'Save name' }).click();
+  await expect(manage(page).getByRole('alert')).toContainText('already has this name');
+
+  await manage(page).getByLabel('New name for Demo copy 2').fill('Spanish plan');
+  await manage(page).getByRole('button', { name: 'Save name' }).click();
+  await expect(manage(page).locator('.manage-ws-name')).toHaveText(['Spanish plan', 'Demo copy']);
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Spanish plan');
+
+  await page.reload();
+  await page.locator('.top-bar-workspace-trigger').waitFor();
+  await page.waitForTimeout(800);
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Spanish plan');
+});
+
+test('W-05 Remove swaps the Manage dialog for its confirm step and Cancel comes back to the list', async ({ page }) => {
+  await openApp(page);
+  await loadDemoWorkspace(page);
+  await openManage(page);
+  await manage(page).getByRole('button', { name: 'Remove Demo copy' }).click();
+  await expect(manage(page)).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Remove Demo copy' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(manage(page)).toBeVisible();
+  await manage(page).getByRole('button', { name: 'Remove Demo copy' }).click();
+  await page.getByLabel('Workspace name').fill('Demo copy');
+  await page.getByRole('button', { name: 'Delete from this browser' }).click();
+  // Back on the list, now empty.
+  await expect(manage(page)).toBeVisible();
+  await expect(manage(page).locator('.manage-ws-name')).toHaveCount(0);
+  await expect(manage(page)).toContainText('No workspaces yet');
+});
+
+test.describe('signed in', () => {
+  test.use({ user: ANN });
+
+  test('W-06 rename a cloud workspace: the new name is in the account after a reload', async ({ page }) => {
+    await openApp(page);
+    await loadDemoWorkspace(page);
+    await openManage(page);
+    await manage(page).getByRole('button', { name: 'Rename Demo copy' }).click();
+    await manage(page).getByLabel('New name for Demo copy').fill('My Spanish');
+    await manage(page).getByRole('button', { name: 'Save name' }).click();
+    await expect(manage(page).locator('.manage-ws-name')).toHaveText(['My Spanish']);
+    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('My Spanish');
+    await page.reload();
+    await page.locator('.top-bar-workspace-trigger').waitFor();
+    await page.waitForTimeout(1000);
+    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('My Spanish');
+    await openManage(page);
+    await expect(manage(page).locator('.manage-ws-name')).toHaveText(['My Spanish']);
+  });
 });

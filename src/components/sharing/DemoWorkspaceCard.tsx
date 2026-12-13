@@ -13,7 +13,7 @@ import { DEMO_WORKSPACE_DESCRIPTION, DEMO_WORKSPACE_NAME } from '../../services/
  */
 export function DemoWorkspaceCard() {
   const { user } = useAuth();
-  const { selectCloudWorkspace, refreshCloudWorkspaces, createBrowserWorkspace } = useWorkspace();
+  const { selectCloudWorkspace, refreshCloudWorkspaces, createBrowserWorkspace, uniqueWorkspaceName } = useWorkspace();
   const content = useMemo(() => createDemoWorkspaceContent(), []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -21,7 +21,7 @@ export function DemoWorkspaceCard() {
   const importCopy = async () => {
     setBusy(true);
     setMessage(null);
-    const copyName = `${DEMO_WORKSPACE_NAME} copy`;
+    const copyName = uniqueWorkspaceName(`${DEMO_WORKSPACE_NAME} copy`);
     try {
       if (supabase && user) {
         const created = await createCloudWorkspaceFromContent(supabase, sanitizeSharedContent(content), copyName);

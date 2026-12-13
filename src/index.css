@@ -537,14 +537,10 @@ body, html, #root {
   opacity: 0.7;
 }
 
-.top-bar-workspace-menu-item-row {
+.top-bar-workspace-menu-item {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-
-.top-bar-workspace-menu-item {
-  flex: 1;
+  width: 100%;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -556,19 +552,6 @@ body, html, #root {
 }
 
 .top-bar-workspace-menu-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.top-bar-workspace-menu-remove {
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  padding: 6px;
-}
-
-.top-bar-workspace-menu-remove:hover {
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -2179,3 +2162,16 @@ body, html, #root {
 
 /* Form controls do not inherit the page font by default (phones show their own), so make them. Code areas keep their own mono font. */
 button, input, select, textarea { font-family: inherit; }
+
+/* Manage workspaces dialog */
+.manage-ws-dialog { max-width: 520px; width: calc(100vw - 32px); max-height: calc(100dvh - 48px); overflow-y: auto; }
+.manage-ws-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.manage-ws-row { display: flex; align-items: center; gap: 4px; }
+.manage-ws-open { flex: 1; min-width: 0; display: flex; align-items: center; background: none; border: 0; padding: 10px 8px; border-radius: 8px; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.manage-ws-open:hover { background: var(--hover-bg, rgba(127, 127, 127, 0.12)); }
+.manage-ws-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manage-ws-empty { margin: 0 0 12px; opacity: 0.8; }
+.manage-ws-rename { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.manage-ws-rename-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.manage-ws-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid var(--border-color, rgba(127, 127, 127, 0.25)); }
+@media (max-width: 768px) { .manage-ws-actions .toolbar-btn { flex: 1 1 100%; } }

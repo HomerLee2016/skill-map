@@ -34,8 +34,9 @@
 A **workspace** is one course (for example Japanese, Spanish). It is a local folder, a cloud-only copy, or both. The workspace menu (click the pill) lists them with:
 - `📁` linked to a folder on this device, `☁` saved in the account
 - a **red number bubble** = revision questions due now (shown for every workspace, folder or cloud-only)
-- `⬇️` download as ZIP, `🗑️` remove
-- actions: Browse from local, Import .zip (browsers without a folder picker), Duplicate, Merge
+- `☁✕` (red ✕) = stored only in this browser, not backed up (signed out)
+
+The dropdown holds only that list (tap a row to open it) and **Manage workspaces…**. The **Manage workspaces** modal (`ManageWorkspacesDialog.tsx`) has, per row, `✏️` rename, `⬇️` download as ZIP and `🗑️` remove, and below the list: + Browse from local, + Import .zip (browsers without a folder picker), Duplicate and Merge (signed in). Rename is inline (Save name / Cancel), needs a free non-empty name (max 200) and works for browser and cloud workspaces; a folder workspace takes the folder's name, so its pencil is disabled. Remove swaps the modal for the confirm step and Cancel returns to the list (never two dialogs at once). A new browser or Demo copy whose name is taken gets the next number ("Demo copy 2"); existing names are never changed.
 
 ### Me page (`Me.tsx`)
 Opened by the Me button (desktop) or the Me tab (phone). Top to bottom:
