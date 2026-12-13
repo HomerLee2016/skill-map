@@ -58,7 +58,7 @@ npm run dev
 5. When the terminal shows the local address, open it in your browser.
 6. Click the workspace button in the top bar and choose a folder on your computer.
 7. Inside that folder, create or edit subfolders named `lessons`, `tests`, and `roadmaps` and add your own Markdown and YAML files.
-8. If you want to start from examples, the built-in demo content is available under `src/data/` and can be copied into your own workspace.
+8. A new workspace is empty. If you want to start from examples, open the Sharing hub and use the Demo workspace card (its files are under `src/data/demo/`).
 
 ### Run the app locally
 
@@ -156,7 +156,7 @@ If unset, CI uses dummy values so the build still passes and the keep-alive is s
 
 ### Other
 
-- `src/data/` — built-in demo content for roadmaps, lessons, and tests
+- `src/data/demo/` — the Demo workspace (roadmaps, lessons, tests) offered in the Sharing hub; `src/data/guides/` — AI prompt guides
 - `dev_helper_script/` — Jupyter notebooks for generating audio track URLs
 - `regression/` — Playwright-based browser regression tests
 

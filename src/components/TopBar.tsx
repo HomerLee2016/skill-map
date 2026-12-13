@@ -9,6 +9,7 @@ import { DuplicateWorkspaceDialog } from './DuplicateWorkspaceDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { localFolderTitle, mergeWorkspaceLists, type WorkspaceListEntry } from '../utils/workspaceList';
 import { downloadWorkspaceZip } from '../services/workspaceExport';
+import { DEMO_WORKSPACE_KEY } from '../services/workspaceKey';
 import { buildImportedWorkspace, filesFromFileList, filesFromZip } from '../services/workspaceImport';
 
 interface TopBarProps {
@@ -45,6 +46,7 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
     selectedDirectoryHandle,
     workspaceSelectionLabel,
     workspaceHistory,
+    workspaceKey,
   } = useWorkspace();
   const { user } = useAuth();
   const folderInputRef = useRef<HTMLInputElement | null>(null);
@@ -54,7 +56,7 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
   const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
   const hasDirectoryPicker = typeof window !== 'undefined' && typeof (window as Window & { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
   const workspaceEntries = mergeWorkspaceLists(workspaceHistory, cloudWorkspaces, workspaceDueCounts);
-  const hasWorkspace = Boolean(selectedDirectoryHandle) || cloudWorkspaces.length > 0;
+  const hasWorkspace = Boolean(selectedDirectoryHandle) || cloudWorkspaces.length > 0 || workspaceKey === DEMO_WORKSPACE_KEY;
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -302,6 +304,7 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
             <button
               key={item.id}
               type="button"
+              data-tour={`nav-${item.id}`}
               className={currentPage === item.id ? 'top-bar-link top-bar-link--active' : 'top-bar-link'}
               onClick={() => {
                 setIsNavOpen(false);

@@ -1,0 +1,33 @@
+/* First-time tutorial: dark layer with one highlighted hole, a card and a Skip button. */
+.tutorial-layer { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.tutorial-layer button, .tutorial-layer h2, .tutorial-layer p { font-family: inherit; }
+.tutorial-dim { position: fixed; background: rgba(0, 0, 0, 0.72); pointer-events: auto; touch-action: none; }
+.tutorial-dim--full { inset: 0; }
+.tutorial-ring {
+  position: fixed; box-sizing: border-box; border-radius: 12px; pointer-events: none;
+  border: 2px solid #60a5fa; box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.35);
+}
+.tutorial-hole-block { position: fixed; pointer-events: auto; touch-action: none; }
+.tutorial-skip {
+  position: fixed; z-index: 1; pointer-events: auto;
+  min-height: 36px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: rgba(15, 23, 42, 0.92); color: #fff; border: 1px solid rgba(255, 255, 255, 0.55);
+}
+.tutorial-skip { margin-top: env(safe-area-inset-top, 0px); }
+.tutorial-skip:hover { background: #000; }
+.tutorial-card {
+  position: fixed; box-sizing: border-box; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px;
+  border-radius: 12px; background: var(--panel-bg); color: var(--lessons-text, var(--sidebar-text)); border: 1px solid var(--panel-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); outline: none; max-height: calc(100vh - 24px); overflow-y: auto;
+}
+.tutorial-title { margin: 0; font-size: 18px; }
+.tutorial-body { margin: 0; font-size: 14px; line-height: 1.45; }
+.tutorial-warning { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.4; background: #fef3c7; color: #78350f; }
+.tutorial-hint { margin: 0; font-size: 13px; color: var(--lessons-muted, var(--tip-text)); }
+.tutorial-hint--nudge { color: #dc2626; font-weight: 700; }
+.tutorial-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tutorial-actions:empty { display: none; }
+@media (max-width: 768px) {
+  .tutorial-skip { min-height: 44px; }
+  .tutorial-actions .toolbar-btn { flex: 1; min-height: 44px; }
+}

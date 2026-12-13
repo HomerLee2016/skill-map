@@ -66,7 +66,7 @@ src/
     revisionSession.ts     Pure helpers for the revision page (stars, due questions, row upsert)
     roadmapYaml.ts         Pure roadmap completeness and label from YAML
     unsavedChanges.ts      Navigation guard rules
-  data/                    Bundled demo content (roadmaps/, lessons/, tests/) — loaded with import.meta.glob
+  data/demo/               Bundled Demo workspace content (roadmaps/, lessons/, tests/) — loaded with import.meta.glob; data/guides/ holds the prompt guides
   worker.ts                Cloudflare Worker: /api/audio-proxy with host allowlist
   services/revisionDb.ts   Dexie schema, workspace storage keys, insert/query/export/import
 vite.config.ts             Vite config (composes plugins)
@@ -106,7 +106,11 @@ flowchart LR
 `src/services/workspace.ts` → `loadWorkspaceContent(handle?)` (folder reads in `workspaceFolder.ts`, bundled data in `workspaceBundled.ts`):
 
 1. If a workspace folder handle exists, read `lessons/`, `tests/`, `roadmaps/`, plus `structure.yaml` files from it.
-2. Otherwise (or on failure) use the bundled defaults from `src/data/`, which are compiled into the build via `import.meta.glob(..., { query: '?raw', eager: true })`.
+2. Otherwise (or on failure) use the default workspace, which is **empty** (`createDefaultWorkspaceContent`). The sample content lives in `src/data/demo/` (compiled in via `import.meta.glob(..., { query: '?raw', eager: true })`) and is offered as the **Demo workspace** (`createDemoWorkspaceContent`, storage key `DEMO_WORKSPACE_KEY` = `demo-workspace`, not a `workspace-<hash>` key). Bundled content is never uploaded or written anywhere, so changing what is bundled never touches a user's saved data; revision records of the old default key stay where they were. Signed out, "Open demo" selects the Demo (`openDemoWorkspace`, read-only, reloaded by key after a refresh); signed in, "Import copy" creates a new cloud workspace from it (`createCloudWorkspaceFromContent`). The Demo key is hidden from the workspace list.
+
+### 4.1a First-time tutorial
+
+`hooks/useTutorial.ts` (state, first-launch rule, persistence), `services/tutorialSteps.ts` (the steps and which apply: pure), `services/tutorialState.ts` (done flag per account or device, step memory: pure), `services/tutorialLayout.ts` (card and Skip placement: pure) and `components/tutorial/TutorialOverlay.tsx` (four dark panels around the target's rectangle, so the hole is a real hole and clicks pass through to the element). Targets are found by `data-tour` attributes on the nav links, tabs, Me controls and Demo button. `AuthContext.ready` tells it when the stored sign-in has been checked. The account flag is written with `supabase.auth.updateUser({ data })`, so no migration is needed.
 
 Formats:
 
@@ -239,7 +243,7 @@ Still open:
 │  FolderSource   File System Access (desktop Chromium)     │
 │  ZipSource      import/export a .zip pack (any device)    │
 │  OpfsSource     browser-private copy for offline (PWA)    │
-│  BundledSource  src/data/ demo content                    │
+│  BundledSource  src/data/demo/ demo content               │
 │  UrlSource      packs from a GitHub repo or raw URL       │
 ├───────────────────────────────────────────────────────────┤
 │ Progress sync adapters                                    │

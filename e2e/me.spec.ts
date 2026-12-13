@@ -214,11 +214,11 @@ test('J-08 Sign out returns to the signed-out Me and removes Sync', async ({ pag
 
 test.describe('signed out', () => {
   test.use({ user: null });
-  test('J-09 Me shows only Sign in and the theme cards', async ({ page, pageErrors }) => {
+  test('J-09 Me shows only Sign in, the theme cards and Replay tutorial', async ({ page, pageErrors }) => {
     await openApp(page);
     await goTo(page, 'Me');
     await expect(page.locator('.me-page .toolbar-btn--primary')).toHaveText('Sign in with Google');
-    await expect(page.locator('.me-heading')).toHaveText(['Theme']);
+    await expect(page.locator('.me-heading')).toHaveText(['Theme', 'Tutorial']);
     expect(pageErrors).toEqual([]);
   });
 });

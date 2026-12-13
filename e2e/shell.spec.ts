@@ -1,7 +1,7 @@
 // A. App shell and navigation
 import { ANN } from './support/fakeBackend';
 import { test, expect } from './support/test';
-import { activePage, activePanel, goTo, openApp, scrollsSideways } from './support/app';
+import { activePage, activePanel, goTo, loadDemoWorkspace, openApp, scrollsSideways } from './support/app';
 
 const PAGES = ['Roadmap', 'Lessons', 'Tests', 'Revision', 'Sharing hub', 'Me'] as const;
 
@@ -19,6 +19,7 @@ test('A-01 @desktop top bar shows brand, page links, workspace, Sync, Me and the
 
 test('A-02 @desktop every page link opens its page, highlights itself and keeps page state', async ({ page }) => {
   await openApp(page);
+  await loadDemoWorkspace(page);
   for (const label of ['Roadmap', 'Lessons', 'Tests', 'Revision', 'Sharing hub'] as const) {
     await goTo(page, label);
     await expect(page.locator('button.top-bar-link--active')).toHaveText(label);
@@ -150,6 +151,8 @@ test('A-09 @phone the bottom bar never covers the end of a page', async ({ page 
 
 test('A-10 leaving the Roadmap with unsaved changes asks first; Cancel stays, OK leaves', async ({ page, isPhone }) => {
   await openApp(page);
+  await loadDemoWorkspace(page);
+  await goTo(page, 'Roadmap');
   await page.locator('.toolbar-btn', { hasText: 'Skill Node' }).click();
   const messages: string[] = [];
   page.once('dialog', (dialog) => { messages.push(dialog.message()); void dialog.dismiss(); });

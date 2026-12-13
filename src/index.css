@@ -2153,3 +2153,21 @@ body, html, #root {
 }
 .tree-menu { display: flex; align-items: center; gap: 4px; }
 @media (max-width: 768px) { .tree-menu .icon-btn { width: 44px; height: 44px; } }
+
+/* Demo workspace card (Sharing hub) */
+.demo-card { margin-bottom: 16px; }
+.demo-card-details { font-size: 13px; }
+.demo-card-details summary { cursor: pointer; color: var(--lessons-muted, var(--tip-text)); }
+.demo-card-details ul { margin: 8px 0 0; padding-left: 18px; max-height: 180px; overflow-y: auto; }
+.demo-card-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 768px) {
+  .demo-card-actions .toolbar-btn { flex: 1; min-height: 44px; }
+}
+
+/* Empty workspace hint */
+.empty-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; max-width: 420px; color: var(--lessons-muted); font-size: 14px; }
+.empty-hint p { margin: 0; }
+.roadmap-empty-hint { position: absolute; z-index: 4; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 32px)); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; }
+@media (max-width: 768px) {
+  .empty-hint .toolbar-btn { min-height: 44px; align-self: stretch; }
+}

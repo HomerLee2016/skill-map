@@ -95,6 +95,7 @@ Follow these steps in order for every UI change. Keep it to **one PR** unless th
 
 Things that bit us before:
 - Phone: scroll wide tables sideways. Only the table scrolls; the card header and its actions stay put.
+- A first-time tutorial dims the whole screen: new fixed UI must not sit where a tutorial highlight can be (the Skip button moves for that reason), and e2e tests start with the tour marked done (`tutorial: false` fixture option) so it never covers them.
 - Wait for transitions to finish before capturing (a button mid-fade looks disabled).
 - Screenshot recipe (Playwright, pre-installed Chromium at `/opt/pw-browsers/chromium`):
   - theme is stored in `localStorage` key `skill-map-theme` (`light` | `dark` | `device`); seed it with `addInitScript`, or use the Me theme cards;

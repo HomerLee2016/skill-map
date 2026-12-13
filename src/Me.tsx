@@ -15,6 +15,8 @@ interface MeProps {
   themePreference: ThemePreference;
   onThemePreferenceChange: (preference: ThemePreference) => void;
   onNavigate: (page: PageId) => void;
+  /** Starts the first-time tutorial again. */
+  onReplayTutorial: () => void;
 }
 
 const THEMES: { id: ThemePreference; label: string; icon: React.ReactNode }[] = [
@@ -28,7 +30,7 @@ function Icon({ children }: { children: React.ReactNode }) {
 }
 
 /** Me tab: avatar, display name, sync and theme settings, and the Admin entry for admins. */
-function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: MeProps) {
+function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate, onReplayTutorial }: MeProps) {
   const { isConfigured, user, signInWithGoogle, signOut } = useAuth();
   const { profile, shownName, update } = useProfile();
   const { autoSync, setAutoSync, lastSync, contentConflicts, setConflictsOpen } = useSharedCloudSync();
@@ -100,6 +102,13 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
     </div>
   );
 
+  const tutorialSection = (
+    <div className="me-section">
+      <h3 className="me-heading">Tutorial</h3>
+      <button type="button" className="toolbar-btn me-replay" data-tour="replay-tutorial" onClick={onReplayTutorial}>Replay tutorial</button>
+    </div>
+  );
+
   if (!isConfigured || !user) {
     return (
       <div className="me-page">
@@ -108,10 +117,11 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
           {isConfigured ? (
             <div className="me-section">
               <p className="sharing-muted">Sign in to save your progress in the cloud, pick an avatar and share workspaces.</p>
-              <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={() => { void signInWithGoogle(); }}>Sign in with Google</button>
+              <button type="button" className="toolbar-btn toolbar-btn--primary" data-tour="me-sign-in" onClick={() => { void signInWithGoogle(); }}>Sign in with Google</button>
             </div>
           ) : null}
           {themeButtons}
+          {tutorialSection}
         </div>
       </div>
     );
@@ -213,6 +223,8 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate }: M
         </div>
 
         {themeButtons}
+
+        {tutorialSection}
 
         {isAdmin ? (
           <div className="me-section">
