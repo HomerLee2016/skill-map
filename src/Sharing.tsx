@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DemoWorkspaceCard } from './components/sharing/DemoWorkspaceCard';
 import { BrowseSharedPanel } from './components/sharing/BrowseSharedPanel';
 import { ShareWorkspacePanel } from './components/sharing/ShareWorkspacePanel';
 import { useSharedHub } from './components/sharing/useSharedHub';
@@ -25,12 +26,18 @@ function Sharing({ active }: { active: boolean }) {
       <div className="sharing-inner">
         <h2 className="sharing-title">Sharing hub</h2>
         {!isConfigured ? (
-          <p className="sharing-muted">Sharing needs the cloud account, which is not set up in this build.</p>
+          <>
+            <DemoWorkspaceCard />
+            <p className="sharing-muted">Sharing needs the cloud account, which is not set up in this build.</p>
+          </>
         ) : !user ? (
-          <div className="sharing-signin">
-            <p>Sign in to share your workspaces and to clone workspaces your friends shared.</p>
-            <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={() => { void signInWithGoogle(); }}>Sign in with Google</button>
-          </div>
+          <>
+            <DemoWorkspaceCard />
+            <div className="sharing-signin">
+              <p>Sign in to share your workspaces and to clone workspaces your friends shared.</p>
+              <button type="button" className="toolbar-btn toolbar-btn--primary" data-tour="sign-in" onClick={() => { void signInWithGoogle(); }}>Sign in with Google</button>
+            </div>
+          </>
         ) : (
           <>
             <div className="sharing-tabs" role="tablist">
@@ -38,9 +45,12 @@ function Sharing({ active }: { active: boolean }) {
                 <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'sharing-tab sharing-tab--active' : 'sharing-tab'} onClick={() => setTab(id)}>{label}</button>
               ))}
             </div>
-            {tab === 'browse'
-              ? <BrowseSharedPanel shared={shared} loading={loading} error={error} onChanged={reload} stats={stats} mine={mine} onReact={react} />
-              : <ShareWorkspacePanel shared={shared} onChanged={reload} />}
+            {tab === 'browse' ? (
+              <>
+                <DemoWorkspaceCard />
+                <BrowseSharedPanel shared={shared} loading={loading} error={error} onChanged={reload} stats={stats} mine={mine} onReact={react} />
+              </>
+            ) : <ShareWorkspacePanel shared={shared} onChanged={reload} />}
           </>
         )}
       </div>
