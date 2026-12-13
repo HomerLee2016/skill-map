@@ -200,7 +200,11 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
                     >
                       <span className="top-bar-workspace-menu-item-label">{entry.name}</span>
                       {entry.local ? <span className="top-bar-workspace-local" title={localFolderTitle(entry.local)}>📁</span> : null}
-                      {entry.browser ? <span className="top-bar-workspace-local" title="Stored in this browser">🌐</span> : null}
+                      {entry.browser && !entry.inCloud ? (
+                        <span className="top-bar-workspace-cloud top-bar-workspace-cloud--off" role="img" aria-label="Not backed up: stored only in this browser" title="Not backed up: stored only in this browser. Sign in to save it to your account.">
+                          ☁<span className="top-bar-workspace-cloud-x" aria-hidden="true">✕</span>
+                        </span>
+                      ) : null}
                       {entry.inCloud ? <span className="top-bar-workspace-cloud" title="Saved in your account">☁</span> : null}
                       {typeof entry.pendingCount === 'number' ? (
                         <span className="top-bar-workspace-badge">{entry.pendingCount}</span>
