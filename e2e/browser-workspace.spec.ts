@@ -147,3 +147,33 @@ test.describe('signed in, one workspace', () => {
     await expect(actions).toContainText('Needs two workspaces in your account');
   });
 });
+
+test.describe('sign-in after browser workspaces', () => {
+  test.use({ user: null });
+
+  test('W-08 signing in backs up every browser workspace, not only the open one', async ({ page, context, backend }) => {
+    await openApp(page);
+    await loadDemoWorkspace(page);
+    await goTo(page, 'Sharing hub');
+    await page.locator('[data-tour="demo-action"]').click();
+    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy 2');
+    await openManage(page);
+    await expect(manage(page).locator('.manage-ws-name')).toHaveText(['Demo copy 2', 'Demo copy']);
+    await expect(manage(page).locator('.top-bar-workspace-cloud--off')).toHaveCount(2);
+
+    // Sign in (the next page load carries the session), then wait for the backup.
+    await backend.install(context, ANN);
+    await context.addInitScript((id) => localStorage.setItem(`skill-map.tutorial-done.${id}`, '1'), ANN.id);
+    await page.reload();
+    await page.locator('.top-bar-workspace-trigger').waitFor();
+    // The open workspace goes through the normal first sync, which asks to review what will be uploaded.
+    await page.getByRole('button', { name: 'Apply' }).click({ timeout: 15_000 });
+    await expect.poll(() => backend.db.workspaces.length, { timeout: 15_000 }).toBe(2);
+    await expect.poll(() => new Set(backend.db.lessons.map((row) => row.workspace_key)).size, { timeout: 15_000 }).toBe(2);
+
+    await openManage(page);
+    await expect(manage(page).locator('.manage-ws-name')).toHaveText(['Demo copy 2', 'Demo copy']);
+    await expect(manage(page).locator('.top-bar-workspace-cloud--off')).toHaveCount(0);
+    await expect(manage(page).locator('.top-bar-workspace-cloud')).toHaveCount(2);
+  });
+});

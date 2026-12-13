@@ -36,6 +36,7 @@ import {
   readPersistedWorkspaceHandle,
   readPersistedWorkspaceHandleForSelection,
 } from '../services/workspaceHandleStore';
+import { uploadBrowserWorkspaces } from '../services/browserWorkspaceUpload';
 import { uniqueWorkspaceName, workspaceNameProblem } from '../utils/workspaceList';
 import { useWorkspaceHistory } from '../hooks/useWorkspaceHistory';
 import { useContentEditing, type ContentEditing } from '../hooks/useContentEditing';
@@ -417,6 +418,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     await openBrowserWorkspace(created);
     return created;
   }, [refreshBrowserWorkspaces, openBrowserWorkspace, uniqueName]);
+
+  // After sign-in, back up every browser workspace (the open one is left to the sync that is already running for it).
+  const backedUpFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!supabase || !userId) { backedUpFor.current = null; return; }
+    if (backedUpFor.current === userId || browserWorkspaces.length === 0) return;
+    backedUpFor.current = userId;
+    void uploadBrowserWorkspaces(supabase, userId, browserRef.current?.key ?? null)
+      .then((uploaded) => { if (uploaded.length > 0) return refreshCloudWorkspaces(); return undefined; })
+      .catch((error) => console.error('Could not back up the browser workspaces', error));
+  }, [userId, browserWorkspaces, refreshCloudWorkspaces]);
 
   const renameWorkspace = useCallback(async (
     target: { key: string; name: string; local?: { name: string; path: string }; browser?: boolean; inCloud: boolean },
