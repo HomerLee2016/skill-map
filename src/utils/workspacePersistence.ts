@@ -3,6 +3,8 @@ export interface PersistedWorkspaceSelection {
   path: string;
   /** Set when the workspace has no folder on this device (opened from the cloud or imported); it is reopened by this key. */
   cloudKey?: string;
+  /** The workspace is stored inside this browser (IndexedDB); `cloudKey` is its key there. */
+  browser?: boolean;
 }
 
 export interface PersistedWorkspaceHistoryEntry {
@@ -48,9 +50,10 @@ export function readPersistedWorkspaceSelection(storage?: Storage | null): Persi
   try {
     const parsed = JSON.parse(rawValue) as Partial<PersistedWorkspaceSelection>;
     if (parsed && typeof parsed.name === 'string' && typeof parsed.path === 'string') {
-      return typeof parsed.cloudKey === 'string'
-        ? { name: parsed.name, path: parsed.path, cloudKey: parsed.cloudKey }
-        : { name: parsed.name, path: parsed.path };
+      if (typeof parsed.cloudKey !== 'string') return { name: parsed.name, path: parsed.path };
+      return parsed.browser === true
+        ? { name: parsed.name, path: parsed.path, cloudKey: parsed.cloudKey, browser: true }
+        : { name: parsed.name, path: parsed.path, cloudKey: parsed.cloudKey };
     }
   } catch {
     // Ignore invalid persisted entries and fall back to null.

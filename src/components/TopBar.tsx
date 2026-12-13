@@ -9,7 +9,6 @@ import { DuplicateWorkspaceDialog } from './DuplicateWorkspaceDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { localFolderTitle, mergeWorkspaceLists, type WorkspaceListEntry } from '../utils/workspaceList';
 import { downloadWorkspaceZip } from '../services/workspaceExport';
-import { DEMO_WORKSPACE_KEY } from '../services/workspaceKey';
 import { buildImportedWorkspace, filesFromFileList, filesFromZip } from '../services/workspaceImport';
 
 interface TopBarProps {
@@ -46,7 +45,8 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
     selectedDirectoryHandle,
     workspaceSelectionLabel,
     workspaceHistory,
-    workspaceKey,
+    browserWorkspaces,
+    openBrowserWorkspace,
   } = useWorkspace();
   const { user } = useAuth();
   const folderInputRef = useRef<HTMLInputElement | null>(null);
@@ -55,8 +55,8 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
   const [isMergeOpen, setIsMergeOpen] = useState(false);
   const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
   const hasDirectoryPicker = typeof window !== 'undefined' && typeof (window as Window & { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
-  const workspaceEntries = mergeWorkspaceLists(workspaceHistory, cloudWorkspaces, workspaceDueCounts);
-  const hasWorkspace = Boolean(selectedDirectoryHandle) || cloudWorkspaces.length > 0 || workspaceKey === DEMO_WORKSPACE_KEY;
+  const workspaceEntries = mergeWorkspaceLists(workspaceHistory, cloudWorkspaces, workspaceDueCounts, browserWorkspaces);
+  const hasWorkspace = Boolean(selectedDirectoryHandle) || cloudWorkspaces.length > 0 || browserWorkspaces.length > 0;
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
   const workspaceMenuRef = useRef<HTMLDivElement | null>(null);
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -133,6 +133,7 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
   const handleOpenWorkspace = async (entry: WorkspaceListEntry) => {
     setIsWorkspaceMenuOpen(false);
     if (entry.local) await selectWorkspaceFromHistory(entry.local);
+    else if (entry.browser) await openBrowserWorkspace({ key: entry.key, name: entry.name });
     else await selectCloudWorkspace({ key: entry.key, name: entry.name });
   };
 
@@ -199,6 +200,7 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
                     >
                       <span className="top-bar-workspace-menu-item-label">{entry.name}</span>
                       {entry.local ? <span className="top-bar-workspace-local" title={localFolderTitle(entry.local)}>📁</span> : null}
+                      {entry.browser ? <span className="top-bar-workspace-local" title="Stored in this browser">🌐</span> : null}
                       {entry.inCloud ? <span className="top-bar-workspace-cloud" title="Saved in your account">☁</span> : null}
                       {typeof entry.pendingCount === 'number' ? (
                         <span className="top-bar-workspace-badge">{entry.pendingCount}</span>
@@ -287,7 +289,7 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
           onCancel={() => setPendingRemoval(null)}
           onConfirm={async (alsoCloud) => {
             await removeWorkspace(
-              { key: pendingRemoval.key, name: pendingRemoval.name, local: pendingRemoval.local },
+              { key: pendingRemoval.key, name: pendingRemoval.name, local: pendingRemoval.local, browser: pendingRemoval.browser },
               { alsoCloud },
             );
             setPendingRemoval(null);

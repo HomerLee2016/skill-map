@@ -44,7 +44,7 @@ test.describe('signed out', () => {
     await expect(title(page)).toHaveText('Try the demo workspace');
     await expect(page.locator('.page-panel--active .demo-card')).toBeVisible();
     await clickHighlight(page);
-    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo');
+    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy');
 
     await walkTabs(page, isPhone);
     await card(page).getByRole('button', { name: 'Done' }).click();
@@ -55,7 +55,7 @@ test.describe('signed out', () => {
     await page.locator('.top-bar').waitFor();
     await page.waitForTimeout(600);
     await expect(page.locator('.tutorial-layer')).toHaveCount(0);
-    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo');
+    await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy');
   });
 
   test('T-02 only the highlighted spot is clickable; other taps do nothing and show the hint', async ({ page }) => {
@@ -139,7 +139,7 @@ test.describe('empty default workspace', () => {
     await expect(page.locator('.page-panel--active .demo-card')).toBeVisible();
   });
 
-  test('T-08 the Demo card lists what is inside and signed out opens it read-only', async ({ page }) => {
+  test('T-08 the Demo card lists what is inside and has an Import copy button', async ({ page }) => {
     await page.context().clearCookies();
     await openApp(page);
     await goTo(page, 'Sharing hub');

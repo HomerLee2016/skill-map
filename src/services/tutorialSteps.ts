@@ -66,7 +66,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'demo',
     title: 'Try the demo workspace',
-    body: 'Your workspace is empty. Load the sample roadmaps, lessons and tests to see how everything works.',
+    body: 'Your workspace is empty. Tap Import copy to add the sample roadmaps, lessons and tests as your own copy. You can edit it freely.',
     page: 'sharing',
     target: { wide: '[data-tour="demo-action"]', phone: '[data-tour="demo-action"]' },
     advanceOnClick: true,

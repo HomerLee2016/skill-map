@@ -10,7 +10,7 @@ import {
 } from './workspaceParsing';
 import type { WorkspaceContent } from './workspaceTypes';
 
-export { DEMO_WORKSPACE_DESCRIPTION, DEMO_WORKSPACE_KEY, DEMO_WORKSPACE_NAME } from './workspaceKey';
+export { DEMO_WORKSPACE_DESCRIPTION, DEMO_WORKSPACE_NAME } from './workspaceKey';
 
 const lessonModules = import.meta.glob('../data/demo/lessons/*.md', { query: '?raw', eager: true });
 const testModules = import.meta.glob('../data/demo/tests/*.yaml', { query: '?raw', eager: true });

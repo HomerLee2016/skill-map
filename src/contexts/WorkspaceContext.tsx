@@ -1,6 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { createDefaultWorkspaceContent, createDemoWorkspaceContent, DEMO_WORKSPACE_KEY, loadWorkspaceContent, type WorkspaceContent } from '../services/workspace';
-import { DEMO_WORKSPACE_NAME } from '../services/workspaceBundled';
+import { createDefaultWorkspaceContent, loadWorkspaceContent, type WorkspaceContent } from '../services/workspace';
+import {
+  createLocalWorkspace,
+  deleteLocalWorkspace,
+  listLocalWorkspaces,
+  readLocalWorkspace,
+  saveLocalWorkspace,
+  withRoadmap,
+  withStructure,
+  type LocalWorkspaceInfo,
+} from '../services/localWorkspaceStore';
 import { deriveWorkspaceStorageKey, getDueRevisionCountForKey, setActiveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } from '../services/revisionDb';
 import {
   deleteCloudWorkspace,
@@ -53,13 +62,18 @@ interface WorkspaceContextValue extends ContentEditing {
   selectCloudWorkspace: (entry: CloudWorkspaceInfo) => Promise<void>;
   /** Opens a workspace from files the user picked (folder input or zip), for browsers without the directory picker. */
   importWorkspace: (imported: ImportedWorkspace) => Promise<void>;
-  /** Opens the built-in, read-only Demo workspace on this device (progress stays on this device until it is copied into an account). */
-  openDemoWorkspace: () => Promise<void>;
+  /** Workspaces stored inside this browser (IndexedDB), newest first. */
+  browserWorkspaces: LocalWorkspaceInfo[];
+  /** The open workspace is stored in this browser. */
+  isBrowserWorkspace: boolean;
+  /** Makes a new browser workspace from content (a Demo copy, a zip) and opens it. */
+  createBrowserWorkspace: (name: string, content: WorkspaceContent) => Promise<LocalWorkspaceInfo>;
+  openBrowserWorkspace: (entry: LocalWorkspaceInfo) => Promise<void>;
   refreshCloudWorkspaces: () => Promise<void>;
   /** Forgets the workspace on this device; with `alsoCloud` it also deletes the user's cloud copy (all devices). */
-  removeWorkspace: (target: { key: string; name: string; local?: { name: string; path: string } }, options: { alsoCloud: boolean }) => Promise<void>;
+  removeWorkspace: (target: { key: string; name: string; local?: { name: string; path: string }; browser?: boolean }, options: { alsoCloud: boolean }) => Promise<void>;
   /** Reads one workspace's content without switching to it (for export); null when it cannot be read. */
-  readWorkspaceContent: (entry: { key: string; local?: { name: string; path: string } }) => Promise<WorkspaceContent | null>;
+  readWorkspaceContent: (entry: { key: string; local?: { name: string; path: string }; browser?: boolean }) => Promise<WorkspaceContent | null>;
   /** Set when the saved folder is known but the browser needs permission again; cleared once reconnected. */
   folderToReconnect: { name: string } | null;
   /** Asks the browser for folder access (needs a click) and loads the folder. */
@@ -82,6 +96,8 @@ interface LoadTarget {
   imported?: ImportedWorkspace;
   /** Open this workspace by its cloud key instead of deriving the key from a folder name. */
   cloudKey?: string;
+  /** Open this workspace from this browser's own storage (its key is also the storage key). */
+  browserKey?: string;
   fallbackLabel: string;
 }
 
@@ -118,6 +134,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [workspace, setWorkspace] = useState<WorkspaceContent>(() => createDefaultWorkspaceContent());
+  // The newest content, for writes that must not start from a stale render; and the browser workspace that gets every change.
+  const workspaceRef = useRef<WorkspaceContent>(workspace);
+  const browserRef = useRef<LocalWorkspaceInfo | null>(null);
+  const [isBrowserWorkspace, setIsBrowserWorkspace] = useState(false);
+  const [browserWorkspaces, setBrowserWorkspaces] = useState<LocalWorkspaceInfo[]>([]);
   const [workspaceKey, setWorkspaceKey] = useState(() => deriveWorkspaceStorageKey(null));
   const loadRequest = useRef(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -135,13 +156,30 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     removeWorkspaceHistoryItem,
   } = useWorkspaceHistory();
 
-  /** Loads one workspace: a folder handle, imported files, or (no handle) its cloud copy by `cloudKey`/name. */
+  const refreshBrowserWorkspaces = useCallback(async () => {
+    try {
+      setBrowserWorkspaces(await listLocalWorkspaces());
+    } catch (error) {
+      console.error('Failed to list the workspaces stored in this browser', error);
+    }
+  }, []);
+  useEffect(() => { void refreshBrowserWorkspaces(); }, [refreshBrowserWorkspaces]);
+
+  /** Every content change goes through here, so a browser workspace is saved no matter which editor made the change. */
+  const updateWorkspace = useCallback((next: WorkspaceContent) => {
+    workspaceRef.current = next;
+    setWorkspace(next);
+    const browser = browserRef.current;
+    if (browser) saveLocalWorkspace(browser.key, browser.name, next).catch((error) => console.error('Failed to save to this browser', error));
+  }, []);
+
+  /** Loads one workspace: a folder handle, imported files, a browser workspace, or (no handle) its cloud copy by `cloudKey`/name. */
   const loadWorkspaceFor = useCallback(async (target: LoadTarget) => {
-    const { handle, imported, cloudKey, fallbackLabel } = target;
+    const { handle, imported, cloudKey, browserKey, fallbackLabel } = target;
     const workspaceIdentity = handle?.name ?? imported?.name ?? null;
     const requestId = ++loadRequest.current;
-    let nextKey = cloudKey ?? deriveWorkspaceStorageKey(workspaceIdentity);
-    if (cloudKey) setActiveWorkspaceStorageKeyDirect(cloudKey);
+    let nextKey = browserKey ?? cloudKey ?? deriveWorkspaceStorageKey(workspaceIdentity);
+    if (browserKey ?? cloudKey) setActiveWorkspaceStorageKeyDirect(nextKey);
     else setActiveWorkspaceStorageKey(workspaceIdentity);
 
     setIsLoading(true);
@@ -149,28 +187,31 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       // Signed in: this workspace's cloud copy is shown when there is no folder (e.g. phones)
       // and wherever the user chose "keep cloud". Cloud rows are per workspace, never the whole account.
       let cloudWorkspace = null;
-      const isDemo = cloudKey === DEMO_WORKSPACE_KEY;
-      if (supabase && userId && !isDemo && (!(handle || imported) || isCloudPreferred(userId, nextKey))) {
+      const stored = browserKey ? await readLocalWorkspace(browserKey).catch(() => null) : null;
+      if (supabase && userId && (!(handle || imported || stored) || isCloudPreferred(userId, nextKey))) {
         try {
           cloudWorkspace = await fetchCloudWorkspace(supabase, nextKey);
         } catch (error) {
           console.error('Failed to load the cloud workspace', error);
         }
       }
-      let nextWorkspace = cloudWorkspace ?? imported?.content ?? (isDemo ? createDemoWorkspaceContent() : null);
-      if (!nextWorkspace && cloudKey) {
-        // Signed out (or the cloud copy is gone): show the bundled demo under its own key rather than an empty cloud key.
+      let nextWorkspace = cloudWorkspace ?? imported?.content ?? stored?.content ?? null;
+      if (!nextWorkspace && (cloudKey || browserKey)) {
+        // Signed out (or the cloud copy is gone, or this browser's copy was cleared): open the empty default workspace rather than an empty keyed one.
         nextKey = deriveWorkspaceStorageKey(null);
         setActiveWorkspaceStorageKey(null);
       }
       nextWorkspace ??= await loadWorkspaceContent(handle);
       // A newer switch started while this one was loading; its result wins.
       if (requestId !== loadRequest.current) return;
+      browserRef.current = stored ? { key: nextKey, name: stored.name } : null;
+      setIsBrowserWorkspace(Boolean(stored));
+      workspaceRef.current = nextWorkspace;
       setWorkspace(nextWorkspace);
       setWorkspaceKey(nextKey);
-      setHasLocalContent(Boolean(handle || imported));
+      setHasLocalContent(Boolean(handle || imported || stored));
       setWorkspaceVersion((value) => value + 1);
-      if (!cloudKey) await syncPendingRevisionCount(workspaceIdentity, handle?.name ?? fallbackLabel);
+      if (!cloudKey && !browserKey) await syncPendingRevisionCount(workspaceIdentity, handle?.name ?? fallbackLabel);
     } finally {
       if (requestId === loadRequest.current) setIsLoading(false);
     }
@@ -233,6 +274,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
 
       await restoreWorkspaceHistory();
+
+      if (persistedSelection?.cloudKey && persistedSelection.browser) {
+        await loadWorkspaceFor({ handle: null, browserKey: persistedSelection.cloudKey, fallbackLabel: persistedSelection.name });
+        return;
+      }
 
       if (persistedSelection?.cloudKey) {
         // No folder on this device: reopen by key (cloud copy), whatever folder was used before.
@@ -343,9 +389,30 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [updateWorkspaceSelection, cloudWorkspaces, selectCloudWorkspace]);
 
+  const openBrowserWorkspace = useCallback(async (entry: LocalWorkspaceInfo) => {
+    setSelectedDirectoryHandle(null);
+    setFolderToReconnect(null);
+    setWorkspaceSelectionLabel(entry.name);
+    writePersistedWorkspaceSelection({ name: entry.name, path: entry.name, cloudKey: entry.key, browser: true });
+    document.title = `Skill Map · ${entry.name}`;
+    await loadWorkspaceFor({ handle: null, browserKey: entry.key, fallbackLabel: entry.name });
+  }, [loadWorkspaceFor]);
+
+  const createBrowserWorkspace = useCallback(async (name: string, content: WorkspaceContent) => {
+    const created = await createLocalWorkspace(name, content);
+    await refreshBrowserWorkspaces();
+    await openBrowserWorkspace(created);
+    return created;
+  }, [refreshBrowserWorkspaces, openBrowserWorkspace]);
+
   const importWorkspace = useCallback(async (imported: ImportedWorkspace) => {
     if (!hasImportedContent(imported)) {
       window.alert(`No lessons, tests or roadmaps were found in "${imported.name}". Pick the workspace folder (or a zip) that contains lessons/, tests/ or roadmaps/.`);
+      return;
+    }
+    if (!userId) {
+      // Signed out: keep the imported files in this browser, otherwise they would be gone after a reload.
+      await createBrowserWorkspace(imported.name, imported.content);
       return;
     }
     const key = deriveWorkspaceStorageKey(imported.name);
@@ -355,16 +422,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     writePersistedWorkspaceSelection({ name: imported.name, path: imported.name, cloudKey: key });
     document.title = `Skill Map · ${imported.name}`;
     await loadWorkspaceFor({ handle: null, imported, fallbackLabel: imported.name });
-  }, [loadWorkspaceFor]);
-
-  const openDemoWorkspace = useCallback(async () => {
-    setSelectedDirectoryHandle(null);
-    setFolderToReconnect(null);
-    setWorkspaceSelectionLabel(DEMO_WORKSPACE_NAME);
-    writePersistedWorkspaceSelection({ name: DEMO_WORKSPACE_NAME, path: DEMO_WORKSPACE_NAME, cloudKey: DEMO_WORKSPACE_KEY });
-    document.title = `Skill Map · ${DEMO_WORKSPACE_NAME}`;
-    await loadWorkspaceFor({ handle: null, cloudKey: DEMO_WORKSPACE_KEY, fallbackLabel: DEMO_WORKSPACE_NAME });
-  }, [loadWorkspaceFor]);
+  }, [loadWorkspaceFor, userId, createBrowserWorkspace]);
 
   const reconnectFolder = useCallback(async () => {
     const pending = folderToReconnect;
@@ -374,8 +432,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     await updateWorkspaceSelection(pending.handle, pending.label, pending.name);
   }, [folderToReconnect, updateWorkspaceSelection]);
 
-  const readWorkspaceContent = useCallback(async (entry: { key: string; local?: { name: string; path: string } }) => {
+  const readWorkspaceContent = useCallback(async (entry: { key: string; local?: { name: string; path: string }; browser?: boolean }) => {
     if (entry.key === workspaceKey) return workspace;
+    if (entry.browser && !entry.local) return (await readLocalWorkspace(entry.key))?.content ?? null;
     if (entry.local) {
       const handle = await readPersistedWorkspaceHandleForSelection(entry.local);
       if (handle) {
@@ -389,7 +448,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [workspace, workspaceKey, userId]);
 
   const removeWorkspace = useCallback(async (
-    target: { key: string; name: string; local?: { name: string; path: string } },
+    target: { key: string; name: string; local?: { name: string; path: string }; browser?: boolean },
     { alsoCloud }: { alsoCloud: boolean },
   ) => {
     if (alsoCloud) {
@@ -399,7 +458,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       await refreshCloudWorkspaces();
     }
     if (target.local) removeWorkspaceHistoryItem(target.local);
-    if (target.key === workspaceKey && (alsoCloud || target.local)) {
+    if (target.browser && !target.local) {
+      await deleteLocalWorkspace(target.key);
+      await refreshBrowserWorkspaces();
+    }
+    if (target.key === workspaceKey && (alsoCloud || target.local || target.browser)) {
       // The open workspace was removed: fall back to the bundled demo instead of leaving a dangling selection.
       setSelectedDirectoryHandle(null);
       setWorkspaceSelectionLabel(DEFAULT_WORKSPACE_LABEL);
@@ -407,9 +470,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       document.title = `Skill Map · ${DEFAULT_WORKSPACE_LABEL}`;
       await loadWorkspaceFor({ handle: null, cloudKey: deriveWorkspaceStorageKey(null), fallbackLabel: DEFAULT_WORKSPACE_LABEL });
     }
-  }, [userId, workspaceKey, removeWorkspaceHistoryItem, refreshCloudWorkspaces, loadWorkspaceFor]);
+  }, [userId, workspaceKey, removeWorkspaceHistoryItem, refreshCloudWorkspaces, refreshBrowserWorkspaces, loadWorkspaceFor]);
 
   const persistRoadmap = useCallback(async (roadmap: SavedRoadmap) => {
+    // A browser workspace keeps its roadmaps in the same record as everything else.
+    const browserSaved = browserRef.current !== null;
+    if (browserSaved) updateWorkspace(withRoadmap(workspaceRef.current, roadmap));
     const [folderSaved, cloudSaved] = await Promise.all([
       writeWorkspaceRoadmapFile(selectedDirectoryHandle, roadmap),
       tryCloudWrite(userId, async () => {
@@ -417,10 +483,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         await saveCloudRoadmap(supabase!, workspaceKey, roadmap);
       }),
     ]);
-    return folderSaved || cloudSaved;
-  }, [selectedDirectoryHandle, userId, workspaceKey, workspaceSelectionLabel]);
+    return folderSaved || cloudSaved || browserSaved;
+  }, [selectedDirectoryHandle, userId, workspaceKey, workspaceSelectionLabel, updateWorkspace]);
 
   const persistStructure = useCallback(async (folder: WorkspaceStructureFolder, structure: StructureTree | TestsStructure) => {
+    const browserSaved = browserRef.current !== null;
+    if (browserSaved && (folder === 'lessons' || folder === 'tests')) updateWorkspace(withStructure(workspaceRef.current, folder, structure));
     const [folderSaved, cloudSaved] = await Promise.all([
       writeWorkspaceStructureFile(selectedDirectoryHandle, folder, structure),
       tryCloudWrite(userId, async () => {
@@ -428,12 +496,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         await saveCloudStructure(supabase!, workspaceKey, folder, structure);
       }),
     ]);
-    return folderSaved || cloudSaved;
-  }, [selectedDirectoryHandle, userId, workspaceKey, workspaceSelectionLabel]);
+    return folderSaved || cloudSaved || browserSaved;
+  }, [selectedDirectoryHandle, userId, workspaceKey, workspaceSelectionLabel, updateWorkspace]);
 
   const editing = useContentEditing({
-    workspace, setWorkspace, workspaceKey, workspaceName: workspaceSelectionLabel, handle: selectedDirectoryHandle,
-    userId, hasLocalContent, persistRoadmap, persistStructure,
+    workspace, setWorkspace: updateWorkspace, workspaceKey, workspaceName: workspaceSelectionLabel, handle: selectedDirectoryHandle,
+    userId, hasLocalContent, browserLocal: isBrowserWorkspace, persistRoadmap, persistStructure,
   });
 
   const value = useMemo(() => ({
@@ -455,7 +523,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     folderToReconnect: folderToReconnect ? { name: folderToReconnect.name } : null,
     reconnectFolder,
     importWorkspace,
-    openDemoWorkspace,
+    browserWorkspaces,
+    isBrowserWorkspace,
+    createBrowserWorkspace,
+    openBrowserWorkspace,
     refreshCloudWorkspaces,
     removeWorkspace,
     refreshWorkspace,
@@ -463,7 +534,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refreshWorkspaceHistoryCounts,
     persistRoadmap,
     persistStructure,
-  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, openDemoWorkspace, refreshCloudWorkspaces, removeWorkspace]);
+  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, browserWorkspaces, isBrowserWorkspace, createBrowserWorkspace, openBrowserWorkspace, refreshCloudWorkspaces, removeWorkspace]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

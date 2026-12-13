@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabaseClient';
 import { ContentConflictError, deleteCloudItem, saveCloudLesson, saveCloudTest } from '../services/cloudContentEdit';
 import { ensureCloudWorkspace, saveCloudGuide } from '../services/cloudWorkspace';
 import { deleteLessonFromContent, deleteTestFromContent, saveLessonInContent, saveTestInContent } from '../services/contentEdit';
-import { DEMO_WORKSPACE_KEY } from '../services/workspaceKey';
 import { findEditedQuestions } from '../services/questionProgress';
 import { applyTestEditToRevision } from '../services/revisionDb';
 import { deleteContentFile, writeGuideFile, writeLessonFile, writeTestFile } from '../services/workspaceContentFiles';
@@ -48,6 +47,8 @@ interface Params {
   handle: FileSystemDirectoryHandle | null;
   userId: string | null;
   hasLocalContent: boolean;
+  /** The workspace is stored in this browser, so editing needs neither a folder nor an account. */
+  browserLocal: boolean;
   persistRoadmap: (roadmap: SavedRoadmap) => Promise<boolean>;
   persistStructure: (folder: WorkspaceStructureFolder, structure: StructureTree | TestsStructure) => Promise<boolean>;
 }
@@ -64,10 +65,8 @@ export function useContentEditing(params: Params): ContentEditing {
   const ref = useRef(params);
   ref.current = params;
 
-  const bundledDemo = params.workspaceKey === DEMO_WORKSPACE_KEY;
   let editBlockedReason: string | null = null;
-  if (bundledDemo) editBlockedReason = 'This is the read-only Demo. Import a copy from the Share tab to edit it.';
-  else if (!params.handle && !params.userId) editBlockedReason = 'Sign in to edit on this device, or open a folder workspace.';
+  if (!params.handle && !params.userId && !params.browserLocal) editBlockedReason = 'Import the Demo or a zip to edit in this browser, sign in, or open a folder workspace.';
 
   /** Warnings for the ways a folder mirror or a follow-up save can fail without losing the main edit. */
   const folderWarning = (ok: boolean, what: string): string[] => (ok ? [] : [`${what} could not be written to the folder. Use Sync now to retry.`]);
@@ -198,6 +197,7 @@ export function useContentEditing(params: Params): ContentEditing {
       }
     }
     if (handle && (await writeGuideFile(handle, guide))) saved = true;
+    if (ref.current.browserLocal) saved = true; // the browser copy is written by setWorkspace below
     if (!saved) throw new Error('The guide could not be saved. Sign in with the migration applied, or open a folder workspace.');
     const { guide: _old, ...rest } = workspace;
     setWorkspace(guide ? { ...rest, guide } : rest);

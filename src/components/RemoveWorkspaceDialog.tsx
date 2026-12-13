@@ -12,7 +12,8 @@ interface RemoveWorkspaceDialogProps {
 
 /** Removing needs the workspace name typed in; the cloud copy is only deleted when its own checkbox is ticked. */
 export function RemoveWorkspaceDialog({ entry, canDeleteCloud, onCancel, onConfirm }: RemoveWorkspaceDialogProps) {
-  const cloudOnly = !entry.local;
+  const browserOnly = Boolean(entry.browser) && !entry.local && !entry.inCloud;
+  const cloudOnly = !entry.local && !browserOnly;
   const [typed, setTyped] = useState('');
   const [alsoCloud, setAlsoCloud] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,8 +35,13 @@ export function RemoveWorkspaceDialog({ entry, canDeleteCloud, onCancel, onConfi
   return createPortal(
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`Remove ${entry.name}`}>
       <div className="modal-dialog">
-        <h3 className="modal-title">{cloudOnly ? 'Delete cloud workspace' : 'Remove workspace'}</h3>
-        {cloudOnly ? (
+        <h3 className="modal-title">{cloudOnly ? 'Delete cloud workspace' : browserOnly ? 'Delete browser workspace' : 'Remove workspace'}</h3>
+        {browserOnly ? (
+          <p className="remove-warning remove-warning--danger">
+            This permanently deletes <strong>{entry.name}</strong> from this browser: its lessons, tests and roadmaps. It
+            is not saved anywhere else, so download it as a ZIP first if you want to keep it. Your revision answers are kept.
+          </p>
+        ) : cloudOnly ? (
           <p className="remove-warning remove-warning--danger">
             This permanently deletes <strong>{entry.name}</strong> from your account: its lessons, tests, roadmaps
             and revision progress, on every device. It cannot be undone. Files on your computer are not touched.
@@ -73,11 +79,11 @@ export function RemoveWorkspaceDialog({ entry, canDeleteCloud, onCancel, onConfi
           <button type="button" className="toolbar-btn" onClick={onCancel} disabled={busy}>Cancel</button>
           <button
             type="button"
-            className={deletesCloud ? 'toolbar-btn remove-confirm remove-confirm--danger' : 'toolbar-btn toolbar-btn--primary remove-confirm'}
+            className={deletesCloud || browserOnly ? 'toolbar-btn remove-confirm remove-confirm--danger' : 'toolbar-btn toolbar-btn--primary remove-confirm'}
             disabled={!matches || busy || (deletesCloud && !canDeleteCloud)}
             onClick={() => { void confirm(); }}
           >
-            {busy ? 'Removing…' : deletesCloud ? 'Delete cloud copy' : 'Remove from this device'}
+            {busy ? 'Removing…' : deletesCloud ? 'Delete cloud copy' : browserOnly ? 'Delete from this browser' : 'Remove from this device'}
           </button>
         </div>
       </div>

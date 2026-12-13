@@ -1,5 +1,5 @@
 import type { CloudWorkspaceInfo } from '../services/cloudWorkspace';
-import { DEMO_WORKSPACE_KEY, deriveWorkspaceStorageKey } from '../services/workspaceKey';
+import { deriveWorkspaceStorageKey } from '../services/workspaceKey';
 import type { WorkspaceHistoryEntryWithPendingCount } from './workspacePersistence';
 
 export interface WorkspaceListEntry {
@@ -8,6 +8,8 @@ export interface WorkspaceListEntry {
   /** Folder entry kept on this device (has a stored folder handle). */
   local?: { name: string; path: string };
   inCloud: boolean;
+  /** Stored inside this browser (works without a folder or an account). */
+  browser?: boolean;
   pendingCount?: number;
 }
 
@@ -16,6 +18,7 @@ export function mergeWorkspaceLists(
   history: WorkspaceHistoryEntryWithPendingCount[],
   cloud: CloudWorkspaceInfo[],
   dueCounts: Record<string, number> = {},
+  browser: Array<{ key: string; name: string }> = [],
 ): WorkspaceListEntry[] {
   const byKey = new Map<string, WorkspaceListEntry>();
   for (const entry of history) {
@@ -25,10 +28,15 @@ export function mergeWorkspaceLists(
   const bundledKey = deriveWorkspaceStorageKey(null);
   for (const workspace of cloud) {
     // The bundled demo also has a cloud row (it holds revision progress); it is not a workspace to pick or delete.
-    if (workspace.key === bundledKey || workspace.key === DEMO_WORKSPACE_KEY) continue;
+    if (workspace.key === bundledKey) continue;
     const existing = byKey.get(workspace.key);
     if (existing) existing.inCloud = true;
     else byKey.set(workspace.key, { key: workspace.key, name: workspace.name, inCloud: true });
+  }
+  for (const workspace of browser) {
+    const existing = byKey.get(workspace.key);
+    if (existing) existing.browser = true;
+    else byKey.set(workspace.key, { key: workspace.key, name: workspace.name, inCloud: false, browser: true });
   }
   // The badge is the due-revision count for the workspace key, so cloud-only entries (no folder on this device) get one too.
   return [...byKey.values()].map((entry) => {

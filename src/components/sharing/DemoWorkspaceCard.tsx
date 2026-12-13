@@ -5,43 +5,35 @@ import { supabase } from '../../lib/supabaseClient';
 import { createCloudWorkspaceFromContent } from '../../services/sharedWorkspaces';
 import { sanitizeSharedContent } from '../../services/sharingSnapshot';
 import { createDemoWorkspaceContent } from '../../services/workspace';
-import { DEMO_WORKSPACE_DESCRIPTION, DEMO_WORKSPACE_KEY, DEMO_WORKSPACE_NAME } from '../../services/workspaceBundled';
+import { DEMO_WORKSPACE_DESCRIPTION, DEMO_WORKSPACE_NAME } from '../../services/workspaceKey';
 
 /**
- * The built-in Demo workspace, pinned above the shared list. Signed in, "Import copy" makes a new editable cloud workspace
- * from it (nothing else is touched). Signed out, "Open demo" shows it read-only on this device.
+ * The built-in Demo workspace, pinned above the shared list. "Import copy" makes a new editable workspace from it and opens it
+ * (nothing else is touched): in your account when signed in, otherwise stored in this browser.
  */
 export function DemoWorkspaceCard() {
   const { user } = useAuth();
-  const { selectCloudWorkspace, refreshCloudWorkspaces, openDemoWorkspace, workspaceKey } = useWorkspace();
+  const { selectCloudWorkspace, refreshCloudWorkspaces, createBrowserWorkspace } = useWorkspace();
   const content = useMemo(() => createDemoWorkspaceContent(), []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
-  const signedIn = Boolean(supabase && user);
-  const isOpen = workspaceKey === DEMO_WORKSPACE_KEY;
 
   const importCopy = async () => {
-    if (!supabase) return;
     setBusy(true);
     setMessage(null);
+    const copyName = `${DEMO_WORKSPACE_NAME} copy`;
     try {
-      const created = await createCloudWorkspaceFromContent(supabase, sanitizeSharedContent(content), `${DEMO_WORKSPACE_NAME} copy`);
-      await refreshCloudWorkspaces();
-      await selectCloudWorkspace(created);
-      setMessage({ text: `Imported into a new workspace "${created.name}" and opened it. Your other workspaces are untouched.` });
+      if (supabase && user) {
+        const created = await createCloudWorkspaceFromContent(supabase, sanitizeSharedContent(content), copyName);
+        await refreshCloudWorkspaces();
+        await selectCloudWorkspace(created);
+        setMessage({ text: `Imported into a new workspace "${created.name}" and opened it. Your other workspaces are untouched.` });
+      } else {
+        const created = await createBrowserWorkspace(copyName, sanitizeSharedContent(content));
+        setMessage({ text: `Imported into a new workspace "${created.name}", stored in this browser, and opened it. Sign in to keep it safe in your account.` });
+      }
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Could not import the demo', error: true });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const openReadOnly = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await openDemoWorkspace();
-      setMessage({ text: 'The demo is open. It is read-only and its progress stays on this device. Sign in to import an editable copy.' });
     } finally {
       setBusy(false);
     }
@@ -68,15 +60,9 @@ export function DemoWorkspaceCard() {
         </ul>
       </details>
       <div className="demo-card-actions">
-        {signedIn ? (
-          <button type="button" className="toolbar-btn toolbar-btn--primary" data-tour="demo-action" disabled={busy} onClick={() => { void importCopy(); }}>
-            {busy ? 'Importing…' : 'Import copy'}
-          </button>
-        ) : (
-          <button type="button" className="toolbar-btn" data-tour="demo-action" disabled={busy || isOpen} title={isOpen ? 'The demo is already open' : undefined} onClick={() => { void openReadOnly(); }}>
-            {isOpen ? 'Demo is open' : 'Open demo'}
-          </button>
-        )}
+        <button type="button" className="toolbar-btn toolbar-btn--primary" data-tour="demo-action" disabled={busy} onClick={() => { void importCopy(); }}>
+          {busy ? 'Importing…' : 'Import copy'}
+        </button>
       </div>
       {message ? <p className={message.error ? 'tree-error' : 'sharing-ok'} role="status">{message.text}</p> : null}
     </section>

@@ -66,14 +66,13 @@ export const QUIZ_YAML = (title: string, ...questions: string[]) =>
   `quiz_title: ${title}\nquestions:\n${questions.map((question, index) => `  - question_number: ${index + 1}\n    question: "${question}"\n    options: ["A", "B", "C"]\n    correct_answer: "A"\n`).join('')}`;
 
 /**
- * Loads the built-in sample content: signed in it imports a copy of the Demo into a new workspace, signed out it opens the
- * read-only Demo. The default workspace itself is empty.
+ * Imports a copy of the built-in Demo into a new workspace (cloud when signed in, stored in the browser when signed out).
+ * The default workspace itself is empty.
  */
 export async function loadDemoWorkspace(page: Page) {
   await goTo(page, 'Sharing hub');
   const action = page.locator('.page-panel--active [data-tour="demo-action"]');
-  const label = (await action.innerText()).trim();
   await action.click();
-  await expect(page.locator('.top-bar-workspace-trigger')).toContainText(label === 'Import copy' ? 'Demo copy' : 'Demo');
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy');
   await page.waitForTimeout(400);
 }
