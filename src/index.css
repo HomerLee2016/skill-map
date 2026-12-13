@@ -2175,3 +2175,6 @@ button, input, select, textarea { font-family: inherit; }
 .manage-ws-rename-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .manage-ws-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid var(--border-color, rgba(127, 127, 127, 0.25)); }
 @media (max-width: 768px) { .manage-ws-actions .toolbar-btn { flex: 1 1 100%; } }
+.manage-ws-action { display: flex; flex-direction: column; gap: 2px; }
+.manage-ws-why { font-size: 12px; opacity: 0.7; }
+@media (max-width: 768px) { .manage-ws-action { flex: 1 1 100%; } .manage-ws-action .toolbar-btn { width: 100%; } }

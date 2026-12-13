@@ -8,8 +8,6 @@ import { WorkspaceMarkers } from './WorkspaceMarkers';
 interface ManageWorkspacesDialogProps {
   entries: WorkspaceListEntry[];
   signedIn: boolean;
-  /** The browser has no folder picker, so a .zip can be imported as well. */
-  canImportZip: boolean;
   onOpen: (entry: WorkspaceListEntry) => void;
   onDownload: (entry: WorkspaceListEntry) => void;
   onBrowse: () => void;
@@ -20,7 +18,7 @@ interface ManageWorkspacesDialogProps {
 }
 
 /** Everything about the workspace list in one place: open, rename, download, remove, add, duplicate and merge. */
-export function ManageWorkspacesDialog({ entries, signedIn, canImportZip, onOpen, onDownload, onBrowse, onImportZip, onDuplicate, onMerge, onClose }: ManageWorkspacesDialogProps) {
+export function ManageWorkspacesDialog({ entries, signedIn, onOpen, onDownload, onBrowse, onImportZip, onDuplicate, onMerge, onClose }: ManageWorkspacesDialogProps) {
   const { renameWorkspace, removeWorkspace } = useWorkspace();
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -28,6 +26,8 @@ export function ManageWorkspacesDialog({ entries, signedIn, canImportZip, onOpen
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<WorkspaceListEntry | null>(null);
   const cloudCount = entries.filter((entry) => entry.inCloud).length;
+  const duplicateWhy = !signedIn ? 'Sign in to duplicate' : cloudCount < 1 ? 'Needs a workspace in your account' : null;
+  const mergeWhy = !signedIn ? 'Sign in to merge' : cloudCount < 2 ? 'Needs two workspaces in your account' : null;
 
   useEffect(() => {
     if (removing) return undefined;
@@ -125,9 +125,15 @@ export function ManageWorkspacesDialog({ entries, signedIn, canImportZip, onOpen
         )}
         <div className="manage-ws-actions">
           <button type="button" className="toolbar-btn" onClick={onBrowse}>+ Browse from local</button>
-          {canImportZip ? <button type="button" className="toolbar-btn" onClick={onImportZip}>+ Import .zip</button> : null}
-          {signedIn && cloudCount >= 1 ? <button type="button" className="toolbar-btn" onClick={onDuplicate}>⧉ Duplicate workspace…</button> : null}
-          {signedIn && cloudCount >= 2 ? <button type="button" className="toolbar-btn" onClick={onMerge}>⇄ Merge workspaces…</button> : null}
+          <button type="button" className="toolbar-btn" onClick={onImportZip}>+ Import .zip</button>
+          <div className="manage-ws-action">
+            <button type="button" className="toolbar-btn" onClick={onDuplicate} disabled={duplicateWhy !== null}>⧉ Duplicate workspace…</button>
+            {duplicateWhy ? <span className="manage-ws-why">{duplicateWhy}</span> : null}
+          </div>
+          <div className="manage-ws-action">
+            <button type="button" className="toolbar-btn" onClick={onMerge} disabled={mergeWhy !== null}>⇄ Merge workspaces…</button>
+            {mergeWhy ? <span className="manage-ws-why">{mergeWhy}</span> : null}
+          </div>
         </div>
         <div className="modal-actions">
           <button type="button" className="modal-btn-cancel" onClick={onClose}>Close</button>

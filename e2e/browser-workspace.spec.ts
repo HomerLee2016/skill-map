@@ -46,6 +46,19 @@ test('W-02 the dropdown only lists workspaces and Manage workspaces', async ({ p
   await expect(menu.getByRole('button', { name: /Remove|Download|Browse|Duplicate|Merge/ })).toHaveCount(0);
 });
 
+test('W-02b Manage workspaces always shows all four actions; Duplicate and Merge say why they are off', async ({ page }) => {
+  await openApp(page);
+  await loadDemoWorkspace(page);
+  await openManage(page);
+  const actions = manage(page).locator('.manage-ws-actions');
+  for (const name of ['+ Browse from local', '+ Import .zip', '⧉ Duplicate workspace…', '⇄ Merge workspaces…']) await expect(actions.getByRole('button', { name })).toBeVisible();
+  await expect(actions.getByRole('button', { name: '+ Import .zip' })).toBeEnabled();
+  await expect(actions.getByRole('button', { name: '⧉ Duplicate workspace…' })).toBeDisabled();
+  await expect(actions).toContainText('Sign in to duplicate');
+  await expect(actions.getByRole('button', { name: '⇄ Merge workspaces…' })).toBeDisabled();
+  await expect(actions).toContainText('Sign in to merge');
+});
+
 test('W-03 importing the Demo twice numbers the second copy', async ({ page }) => {
   await openApp(page);
   await loadDemoWorkspace(page);
@@ -118,5 +131,19 @@ test.describe('signed in', () => {
     await expect(page.locator('.top-bar-workspace-trigger')).toContainText('My Spanish');
     await openManage(page);
     await expect(manage(page).locator('.manage-ws-name')).toHaveText(['My Spanish']);
+  });
+});
+
+test.describe('signed in, one workspace', () => {
+  test.use({ user: ANN });
+
+  test('W-07 Duplicate is on with one cloud workspace; Merge waits for two', async ({ page }) => {
+    await openApp(page);
+    await loadDemoWorkspace(page);
+    await openManage(page);
+    const actions = manage(page).locator('.manage-ws-actions');
+    await expect(actions.getByRole('button', { name: '⧉ Duplicate workspace…' })).toBeEnabled();
+    await expect(actions.getByRole('button', { name: '⇄ Merge workspaces…' })).toBeDisabled();
+    await expect(actions).toContainText('Needs two workspaces in your account');
   });
 });

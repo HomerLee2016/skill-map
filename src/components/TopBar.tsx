@@ -235,7 +235,6 @@ export function TopBar({ currentPage, onNavigate, darkMode, setDarkMode, isAdmin
         <ManageWorkspacesDialog
           entries={workspaceEntries}
           signedIn={Boolean(user)}
-          canImportZip={!hasDirectoryPicker}
           onOpen={(entry) => { setIsManageOpen(false); void handleOpenWorkspace(entry); }}
           onDownload={(entry) => { void handleDownloadWorkspace(entry); }}
           onBrowse={() => { setIsManageOpen(false); void handleSelectWorkspace(); }}
