@@ -1,5 +1,5 @@
 /* First-time tutorial: dark layer with one highlighted hole, a card and a Skip button. */
-.tutorial-layer { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.tutorial-layer { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; font-family: var(--app-font); }
 .tutorial-layer button, .tutorial-layer h2, .tutorial-layer p { font-family: inherit; }
 .tutorial-dim { position: fixed; background: rgba(0, 0, 0, 0.72); pointer-events: auto; touch-action: none; }
 .tutorial-dim--full { inset: 0; }

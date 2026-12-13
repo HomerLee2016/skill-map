@@ -29,6 +29,7 @@ Short rules so every page and dialog looks clean and consistent. Check them befo
 
 ## 3. Typography
 - Page title 24 px bold, card title 18 px, body 14 px, helper text 12–13 px muted.
+- One font everywhere: `var(--app-font)` (Inter, then system fonts), set on `html/body/#root`; `button, input, select, textarea` inherit it (browsers otherwise show their own, e.g. Arial). Anything rendered outside `.app-layout` (portals, overlays) still inherits from `body`, so never hard-code another family; only code areas use monospace.
 - Button labels: sentence case ("Start revision", not "Start Revision"), verb first, 1–3 words.
 
 ## 4. Colour
