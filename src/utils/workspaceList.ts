@@ -1,5 +1,5 @@
 import type { CloudWorkspaceInfo } from '../services/cloudWorkspace';
-import { deriveWorkspaceStorageKey } from '../services/workspaceKey';
+import { DEMO_WORKSPACE_KEY, deriveWorkspaceStorageKey } from '../services/workspaceKey';
 import type { WorkspaceHistoryEntryWithPendingCount } from './workspacePersistence';
 
 export interface WorkspaceListEntry {
@@ -25,7 +25,7 @@ export function mergeWorkspaceLists(
   const bundledKey = deriveWorkspaceStorageKey(null);
   for (const workspace of cloud) {
     // The bundled demo also has a cloud row (it holds revision progress); it is not a workspace to pick or delete.
-    if (workspace.key === bundledKey) continue;
+    if (workspace.key === bundledKey || workspace.key === DEMO_WORKSPACE_KEY) continue;
     const existing = byKey.get(workspace.key);
     if (existing) existing.inCloud = true;
     else byKey.set(workspace.key, { key: workspace.key, name: workspace.name, inCloud: true });

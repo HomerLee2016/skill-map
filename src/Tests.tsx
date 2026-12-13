@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { EmptyWorkspaceHint } from './components/EmptyWorkspaceHint';
 import {
   addFolderToTree,
   assignItemToTree,
@@ -307,7 +308,9 @@ function Tests({ selectedTestId, onSelectedTestIdChange }: TestsProps) {
           </div>
         ) : null}
         {!selected ? (
-          <p className="tests-empty">Select a test from the sidebar.</p>
+          availableTests.length === 0
+            ? <EmptyWorkspaceHint what="tests" addHint="＋ Add test in the sidebar" />
+            : <p className="tests-empty">Select a test from the sidebar.</p>
         ) : showIncorrectReview ? (
           <IncorrectReviewScreen
             questions={selected.questions}

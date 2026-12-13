@@ -16,6 +16,7 @@ import { useAutoLayout } from './hooks/useAutoLayout';
 import { RoadmapSidebar } from './components/Sidebar/RoadmapSidebar';
 import { Sidebar } from './components/Sidebar/Sidebar';
 import { useWorkspace } from './contexts/WorkspaceContext';
+import { EmptyWorkspaceHint } from './components/EmptyWorkspaceHint';
 import { ConfirmDeleteDialog } from './components/editor/ConfirmDeleteDialog';
 import { calculateCompleteness, getRoadmapLabel } from './utils/roadmapYaml';
 
@@ -212,6 +213,8 @@ function Roadmap({ darkMode, onGoToLesson, onGoToTest, onUnsavedChangesChange }:
         onEdgeClick={onEdgeClick}
         toolbar={{ onAutoAlign, showDetails, setShowDetails, onAddNode: onCreateNode, tipsOpen, setTipsOpen }}
       />
+
+      {workspace.roadmaps.length === 0 ? <div className="roadmap-empty-hint"><EmptyWorkspaceHint what="roadmaps" /></div> : null}
 
       {notice.length > 0 ? (
         <div className="ce-notice roadmap-notice" role="status">

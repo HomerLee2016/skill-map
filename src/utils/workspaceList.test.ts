@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveWorkspaceStorageKey } from '../services/workspaceKey';
+import { DEMO_WORKSPACE_KEY, deriveWorkspaceStorageKey } from '../services/workspaceKey';
 import { localFolderTitle, mergeWorkspaceLists } from './workspaceList';
 
 test('a workspace imported on the PC shows up once on a phone with only cloud rows', () => {
@@ -47,4 +47,9 @@ test('cloud-only workspaces get the same due-revision badge as folder ones, by k
     { 'workspace-cloudonly': 59, [deriveWorkspaceStorageKey('japanese')]: 83 },
   );
   assert.deepEqual(list.map((entry) => [entry.name, entry.pendingCount]), [['japanese', 83], ['spanish', 59], ['shared', undefined]]);
+});
+
+test('the built-in demo is never listed as a workspace to pick or delete', () => {
+  const list = mergeWorkspaceLists([], [{ key: DEMO_WORKSPACE_KEY, name: 'Demo' }, { key: 'workspace-aaaa', name: 'spanish' }]);
+  assert.deepEqual(list.map((entry) => entry.key), ['workspace-aaaa']);
 });

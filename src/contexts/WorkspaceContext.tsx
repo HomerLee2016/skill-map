@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { createDefaultWorkspaceContent, loadWorkspaceContent, type WorkspaceContent } from '../services/workspace';
+import { createDefaultWorkspaceContent, createDemoWorkspaceContent, DEMO_WORKSPACE_KEY, loadWorkspaceContent, type WorkspaceContent } from '../services/workspace';
+import { DEMO_WORKSPACE_NAME } from '../services/workspaceBundled';
 import { deriveWorkspaceStorageKey, getDueRevisionCountForKey, setActiveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } from '../services/revisionDb';
 import {
   deleteCloudWorkspace,
@@ -37,7 +38,7 @@ interface WorkspaceContextValue extends ContentEditing {
   workspaceKey: string;
   isLoading: boolean;
   selectedDirectoryHandle: FileSystemDirectoryHandle | null;
-  /** The content came from a folder or import on this device (so it is uploaded), not from the cloud copy or the bundled demo. */
+  /** The content came from a folder or import on this device (so it is uploaded), not from the cloud copy or the built-in Demo. */
   hasLocalContent: boolean;
   /** The signed-in user's workspaces in the cloud; empty when signed out. */
   cloudWorkspaces: CloudWorkspaceInfo[];
@@ -52,6 +53,8 @@ interface WorkspaceContextValue extends ContentEditing {
   selectCloudWorkspace: (entry: CloudWorkspaceInfo) => Promise<void>;
   /** Opens a workspace from files the user picked (folder input or zip), for browsers without the directory picker. */
   importWorkspace: (imported: ImportedWorkspace) => Promise<void>;
+  /** Opens the built-in, read-only Demo workspace on this device (progress stays on this device until it is copied into an account). */
+  openDemoWorkspace: () => Promise<void>;
   refreshCloudWorkspaces: () => Promise<void>;
   /** Forgets the workspace on this device; with `alsoCloud` it also deletes the user's cloud copy (all devices). */
   removeWorkspace: (target: { key: string; name: string; local?: { name: string; path: string } }, options: { alsoCloud: boolean }) => Promise<void>;
@@ -146,14 +149,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       // Signed in: this workspace's cloud copy is shown when there is no folder (e.g. phones)
       // and wherever the user chose "keep cloud". Cloud rows are per workspace, never the whole account.
       let cloudWorkspace = null;
-      if (supabase && userId && (!(handle || imported) || isCloudPreferred(userId, nextKey))) {
+      const isDemo = cloudKey === DEMO_WORKSPACE_KEY;
+      if (supabase && userId && !isDemo && (!(handle || imported) || isCloudPreferred(userId, nextKey))) {
         try {
           cloudWorkspace = await fetchCloudWorkspace(supabase, nextKey);
         } catch (error) {
           console.error('Failed to load the cloud workspace', error);
         }
       }
-      let nextWorkspace = cloudWorkspace ?? imported?.content ?? null;
+      let nextWorkspace = cloudWorkspace ?? imported?.content ?? (isDemo ? createDemoWorkspaceContent() : null);
       if (!nextWorkspace && cloudKey) {
         // Signed out (or the cloud copy is gone): show the bundled demo under its own key rather than an empty cloud key.
         nextKey = deriveWorkspaceStorageKey(null);
@@ -353,6 +357,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     await loadWorkspaceFor({ handle: null, imported, fallbackLabel: imported.name });
   }, [loadWorkspaceFor]);
 
+  const openDemoWorkspace = useCallback(async () => {
+    setSelectedDirectoryHandle(null);
+    setFolderToReconnect(null);
+    setWorkspaceSelectionLabel(DEMO_WORKSPACE_NAME);
+    writePersistedWorkspaceSelection({ name: DEMO_WORKSPACE_NAME, path: DEMO_WORKSPACE_NAME, cloudKey: DEMO_WORKSPACE_KEY });
+    document.title = `Skill Map · ${DEMO_WORKSPACE_NAME}`;
+    await loadWorkspaceFor({ handle: null, cloudKey: DEMO_WORKSPACE_KEY, fallbackLabel: DEMO_WORKSPACE_NAME });
+  }, [loadWorkspaceFor]);
+
   const reconnectFolder = useCallback(async () => {
     const pending = folderToReconnect;
     if (!pending) return;
@@ -442,6 +455,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     folderToReconnect: folderToReconnect ? { name: folderToReconnect.name } : null,
     reconnectFolder,
     importWorkspace,
+    openDemoWorkspace,
     refreshCloudWorkspaces,
     removeWorkspace,
     refreshWorkspace,
@@ -449,7 +463,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refreshWorkspaceHistoryCounts,
     persistRoadmap,
     persistStructure,
-  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, refreshCloudWorkspaces, removeWorkspace]);
+  }), [editing, persistRoadmap, persistStructure, workspace, workspaceKey, isLoading, selectedDirectoryHandle, workspaceSelectionLabel, workspaceVersion, workspaceHistory, workspaceDueCounts, selectWorkspace, selectWorkspaceFromHistory, refreshWorkspace, detachToCloudCopy, refreshWorkspaceHistoryCounts, hasLocalContent, cloudWorkspaces, selectCloudWorkspace, readWorkspaceContent, folderToReconnect, reconnectFolder, importWorkspace, openDemoWorkspace, refreshCloudWorkspaces, removeWorkspace]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

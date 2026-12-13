@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ResolvedFolder, ResolvedTree, TreeItemRef } from '../../utils/folderStructure';
 
 interface ContentTreeSidebarProps {
@@ -140,6 +140,15 @@ export function ContentTreeSidebar({
 }: ContentTreeSidebarProps) {
   const allPaths = useMemo(() => collectFolderPaths(tree), [tree]);
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set(allPaths));
+
+  // Folders that show up after the first render (a workspace that loads late, or a copy just imported) start open too.
+  const seenPaths = useRef<Set<string>>(new Set(allPaths));
+  useEffect(() => {
+    const fresh = allPaths.filter((path) => !seenPaths.current.has(path));
+    if (fresh.length === 0) return;
+    fresh.forEach((path) => seenPaths.current.add(path));
+    setExpandedPaths((prev) => new Set([...prev, ...fresh]));
+  }, [allPaths]);
 
   useEffect(() => {
     if (expandKey > 0) {

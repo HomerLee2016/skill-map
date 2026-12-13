@@ -13,3 +13,8 @@ export function deriveWorkspaceStorageKey(workspacePath: string | null | undefin
   const seed = normalized || 'default-workspace';
   return `workspace-${simpleHash(seed)}`;
 }
+
+/** Storage key of the built-in Demo workspace. Not a `workspace-<hash>` key, so no folder name can collide with it. */
+export const DEMO_WORKSPACE_KEY = 'demo-workspace';
+export const DEMO_WORKSPACE_NAME = 'Demo';
+export const DEMO_WORKSPACE_DESCRIPTION = 'A small sample workspace: a few roadmaps, lessons and tests to try the app with.';

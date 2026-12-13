@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { ContentConflictError, deleteCloudItem, saveCloudLesson, saveCloudTest } from '../services/cloudContentEdit';
 import { ensureCloudWorkspace, saveCloudGuide } from '../services/cloudWorkspace';
 import { deleteLessonFromContent, deleteTestFromContent, saveLessonInContent, saveTestInContent } from '../services/contentEdit';
-import { deriveWorkspaceStorageKey } from '../services/workspaceKey';
+import { DEMO_WORKSPACE_KEY } from '../services/workspaceKey';
 import { findEditedQuestions } from '../services/questionProgress';
 import { applyTestEditToRevision } from '../services/revisionDb';
 import { deleteContentFile, writeGuideFile, writeLessonFile, writeTestFile } from '../services/workspaceContentFiles';
@@ -64,9 +64,9 @@ export function useContentEditing(params: Params): ContentEditing {
   const ref = useRef(params);
   ref.current = params;
 
-  const bundledDemo = params.workspaceKey === deriveWorkspaceStorageKey(null) && !params.handle && !params.hasLocalContent;
+  const bundledDemo = params.workspaceKey === DEMO_WORKSPACE_KEY;
   let editBlockedReason: string | null = null;
-  if (bundledDemo) editBlockedReason = 'This is the built-in demo. Open or create a workspace to edit it.';
+  if (bundledDemo) editBlockedReason = 'This is the read-only Demo. Import a copy from the Share tab to edit it.';
   else if (!params.handle && !params.userId) editBlockedReason = 'Sign in to edit on this device, or open a folder workspace.';
 
   /** Warnings for the ways a folder mirror or a follow-up save can fail without losing the main edit. */
