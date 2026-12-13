@@ -124,8 +124,8 @@ export function ManageWorkspacesDialog({ entries, signedIn, onOpen, onDownload, 
           </ul>
         )}
         <div className="manage-ws-actions">
-          <button type="button" className="toolbar-btn" onClick={onBrowse}>+ Browse from local</button>
-          <button type="button" className="toolbar-btn" onClick={onImportZip}>+ Import .zip</button>
+          <div className="manage-ws-action"><button type="button" className="toolbar-btn" onClick={onBrowse}>+ Browse from local</button></div>
+          <div className="manage-ws-action"><button type="button" className="toolbar-btn" onClick={onImportZip}>+ Import .zip</button></div>
           <div className="manage-ws-action">
             <button type="button" className="toolbar-btn" onClick={onDuplicate} disabled={duplicateWhy !== null}>⧉ Duplicate workspace…</button>
             {duplicateWhy ? <span className="manage-ws-why">{duplicateWhy}</span> : null}

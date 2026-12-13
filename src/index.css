@@ -2173,8 +2173,8 @@ button, input, select, textarea { font-family: inherit; }
 .manage-ws-empty { margin: 0 0 12px; opacity: 0.8; }
 .manage-ws-rename { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
 .manage-ws-rename-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.manage-ws-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid var(--border-color, rgba(127, 127, 127, 0.25)); }
-@media (max-width: 768px) { .manage-ws-actions .toolbar-btn { flex: 1 1 100%; } }
+.manage-ws-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid var(--border-color, rgba(127, 127, 127, 0.25)); }
+@media (max-width: 768px) { .manage-ws-actions { grid-template-columns: 1fr; } }
 .manage-ws-action { display: flex; flex-direction: column; gap: 2px; }
+.manage-ws-action .toolbar-btn { width: 100%; min-height: 40px; }
 .manage-ws-why { font-size: 12px; opacity: 0.7; }
-@media (max-width: 768px) { .manage-ws-action { flex: 1 1 100%; } .manage-ws-action .toolbar-btn { width: 100%; } }
