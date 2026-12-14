@@ -337,3 +337,30 @@ test.describe('existing data', () => {
     await expect(page.locator('.page-panel--active [data-testid="empty-workspace-hint"]')).toBeVisible();
   });
 });
+
+test.describe('new roadmap', () => {
+  test.use({ user: null });
+
+  test('W-13 + New Roadmap stays in the list, can be saved, and survives a reload', async ({ page }) => {
+    await openApp(page);
+    await loadDemoWorkspace(page);
+    await goTo(page, 'Roadmap');
+    const panel = page.locator('.page-panel--active');
+    await showSidebar(page);
+    await panel.getByRole('button', { name: '+ New Roadmap' }).click();
+    await showSidebar(page, panel.locator('.sidebar-item-row').first());
+    await expect(panel.locator('.sidebar-item-row', { hasText: 'New Custom Roadmap' })).toHaveCount(1);
+    await expect(panel.locator('.sidebar-item-row--selected')).toContainText('New Custom Roadmap');
+    await showSidebar(page, panel.getByRole('button', { name: 'Save Roadmap' }));
+    await panel.getByRole('button', { name: 'Save Roadmap' }).click();
+    await page.waitForTimeout(500);
+    await expect(panel.locator('.sidebar-item-row', { hasText: 'New Custom Roadmap' })).toHaveCount(1);
+
+    await page.reload();
+    await page.locator('.top-bar-workspace-trigger').waitFor();
+    await page.waitForTimeout(800);
+    await goTo(page, 'Roadmap');
+    await showSidebar(page, page.locator('.page-panel--active .sidebar-item-row').first());
+    await expect(page.locator('.page-panel--active .sidebar-item-row', { hasText: 'New Custom Roadmap' })).toHaveCount(1);
+  });
+});
