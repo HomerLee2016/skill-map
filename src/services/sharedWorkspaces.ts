@@ -131,9 +131,8 @@ export function newWorkspaceKey(prefix: 'shared' | 'merged' | 'copy', random: ()
   return `${prefix}-${random().replace(/-/g, '').slice(0, 16)}`;
 }
 
-/** Clones a snapshot into a NEW workspace of the signed-in user (cloud only; revision starts empty). Returns its key. */
-export async function cloneSharedWorkspace(client: SupabaseClient, sharedId: string, name: string): Promise<{ key: string; name: string }> {
-  const content = await fetchSharedContent(client, sharedId);
+/** Puts content into a NEW cloud workspace of the signed-in user (revision starts empty). Returns its key. */
+export async function createCloudWorkspaceFromContent(client: SupabaseClient, content: WorkspaceContent, name: string): Promise<{ key: string; name: string }> {
   const key = newWorkspaceKey('shared');
   const finalName = name.trim().slice(0, 200) || 'Shared workspace';
   await ensureCloudWorkspace(client, key, finalName);
@@ -145,4 +144,9 @@ export async function cloneSharedWorkspace(client: SupabaseClient, sharedId: str
     throw error;
   }
   return { key, name: finalName };
+}
+
+/** Clones a snapshot into a NEW workspace of the signed-in user (cloud only; revision starts empty). Returns its key. */
+export async function cloneSharedWorkspace(client: SupabaseClient, sharedId: string, name: string): Promise<{ key: string; name: string }> {
+  return createCloudWorkspaceFromContent(client, await fetchSharedContent(client, sharedId), name);
 }

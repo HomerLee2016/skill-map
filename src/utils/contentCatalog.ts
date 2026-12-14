@@ -38,13 +38,13 @@ export interface TestItem {
   questions: TestQuestion[];
 }
 
-const lessonModules = import.meta.glob('../data/lessons/*.md', { query: '?raw', eager: true });
-const testModules = import.meta.glob('../data/tests/*.yaml', { query: '?raw', eager: true });
-const lessonStructureModules = import.meta.glob('../data/lessons/structure.yaml', {
+const lessonModules = import.meta.glob('../data/demo/lessons/*.md', { query: '?raw', eager: true });
+const testModules = import.meta.glob('../data/demo/tests/*.yaml', { query: '?raw', eager: true });
+const lessonStructureModules = import.meta.glob('../data/demo/lessons/structure.yaml', {
   query: '?raw',
   eager: true,
 });
-const testStructureModules = import.meta.glob('../data/tests/structure.yaml', {
+const testStructureModules = import.meta.glob('../data/demo/tests/structure.yaml', {
   query: '?raw',
   eager: true,
 });

@@ -185,7 +185,8 @@ async function settle(page: Page) {
 async function pickFolder(page: Page, name: string) {
   await page.evaluate((n) => { (window as any).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(n); }, name);
   await page.locator('.top-bar-workspace-trigger').click();
-  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Browse from local' }).click();
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: '+ Browse from local' }).click();
   await settle(page);
 }
 
@@ -478,7 +479,8 @@ async function run() {
   await bo.page.keyboard.press('Escape');
   await bo.page.locator('.top-bar-workspace-trigger').click();
   await shot(bo.page, 'phone-6-workspace-menu');
-  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Merge workspaces' }).click();
+  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await bo.page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Merge workspaces' }).click();
   await bo.page.waitForSelector('.merge-dialog');
   await bo.page.locator('.merge-list .sharing-check', { hasText: 'lv1' }).locator('input').check();
   await bo.page.locator('.merge-list .sharing-check', { hasText: 'lv2' }).locator('input').check();
@@ -522,7 +524,8 @@ async function run() {
   await bo.page.waitForSelector('.sharing-row');
   await shot(bo.page, 'desktop-3-browse');
   await bo.page.locator('.top-bar-workspace-trigger').click();
-  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Merge workspaces' }).click();
+  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await bo.page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Merge workspaces' }).click();
   await bo.page.waitForSelector('.merge-dialog');
   await bo.page.locator('.merge-list .sharing-check', { hasText: 'lv1' }).first().locator('input').check();
   await bo.page.locator('.merge-list .sharing-check', { hasText: 'lv2' }).first().locator('input').check();
@@ -543,7 +546,8 @@ async function run() {
   const beforeRevision = rows('revision_records', BO.id, merged).length;
   await bo.page.locator('.top-bar-workspace-trigger').click();
   await shot(bo.page, 'desktop-7-workspace-menu');
-  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Duplicate workspace' }).click();
+  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await bo.page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Duplicate workspace' }).click();
   await bo.page.waitForSelector('.merge-dialog');
   await bo.page.locator('select[aria-label="Workspace to duplicate"]').selectOption({ label: 'Spanish lv1+lv2' });
   await bo.page.locator('input[aria-label="Name of the copy"]').fill('Spanish lv1+lv2 (sandbox)');
@@ -564,7 +568,8 @@ async function run() {
   check('Duplicate: editing the copy does not affect the original', rows('lessons', BO.id, merged).some((row) => row.id === 'lesson-3'));
   await bo.page.setViewportSize({ width: 390, height: 844 });
   await bo.page.locator('.top-bar-workspace-trigger').click();
-  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Duplicate workspace' }).click();
+  await bo.page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await bo.page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Duplicate workspace' }).click();
   await bo.page.waitForSelector('.merge-dialog');
   await shot(bo.page, 'phone-11-duplicate-dialog');
   await bo.page.locator('button', { hasText: 'Cancel' }).click();

@@ -54,6 +54,12 @@ export async function listCloudWorkspaces(client: SupabaseClient): Promise<Cloud
   return (data ?? []).filter((row) => row.key !== LEGACY_KEY).map((row) => ({ key: row.key as string, name: row.name as string }));
 }
 
+/** Changes only the display name of a cloud workspace; its key stays, so content and revision records are untouched. */
+export async function renameCloudWorkspace(client: SupabaseClient, workspaceKey: string, name: string): Promise<void> {
+  const { error } = await client.from('workspaces').update({ name: name.trim().slice(0, 200) }).eq('key', workspaceKey);
+  fail(error);
+}
+
 /** Deletes the cloud copy of one workspace: the row cascades to its lessons, tests, roadmaps, structures and revision records. */
 export async function deleteCloudWorkspace(client: SupabaseClient, workspaceKey: string): Promise<void> {
   const { error } = await client.from('workspaces').delete().eq('key', workspaceKey);

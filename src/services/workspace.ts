@@ -1,4 +1,4 @@
-import { createDefaultWorkspaceContent } from './workspaceBundled';
+import { createDefaultWorkspaceContent, createDemoWorkspaceContent } from './workspaceBundled';
 import {
   loadLessonsFromDirectory,
   loadLessonStructureFromDirectory,
@@ -10,7 +10,7 @@ import { readGuideFile } from './workspaceContentFiles';
 import type { WorkspaceContent } from './workspaceTypes';
 
 export type { LessonItem, TestItem, TestQuestion, WorkspaceContent } from './workspaceTypes';
-export { createDefaultWorkspaceContent };
+export { createDefaultWorkspaceContent, createDemoWorkspaceContent };
 
 /** Loads from the selected folder, or the bundled content when there is none. */
 export async function loadWorkspaceContent(handle?: FileSystemDirectoryHandle | null): Promise<WorkspaceContent> {

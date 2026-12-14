@@ -13,3 +13,6 @@ export function deriveWorkspaceStorageKey(workspacePath: string | null | undefin
   const seed = normalized || 'default-workspace';
   return `workspace-${simpleHash(seed)}`;
 }
+
+export const DEMO_WORKSPACE_NAME = 'Demo';
+export const DEMO_WORKSPACE_DESCRIPTION = 'A small sample workspace: a few roadmaps, lessons and tests to try the app with.';

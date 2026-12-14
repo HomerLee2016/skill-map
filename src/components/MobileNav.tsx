@@ -40,6 +40,7 @@ export function MobileNav({ currentPage, studyPage, onNavigate }: MobileNavProps
         <button
           key={tab}
           type="button"
+          data-tour={`tab-${tab}`}
           className={active === tab ? 'mobile-nav-tab mobile-nav-tab--active' : 'mobile-nav-tab'}
           aria-current={active === tab ? 'page' : undefined}
           onClick={() => onNavigate(target(tab))}
@@ -69,6 +70,7 @@ export function StudySwitch({ currentPage, onNavigate }: { currentPage: PageId; 
         <button
           key={page}
           type="button"
+          data-tour={`study-${page}`}
           role="tab"
           aria-selected={currentPage === page}
           className={currentPage === page ? 'study-switch-btn study-switch-btn--active' : 'study-switch-btn'}

@@ -18,7 +18,7 @@ const STEPS = [
     image: null,
     alt: '',
     title: '3. Edit and keep your progress',
-    text: 'With a folder open (or when signed in), use Add lesson, Add test and the pencil and bin icons. Changes save straight away. The built-in demo workspace cannot be edited, so open your own folder first.',
+    text: 'With a folder open (or when signed in), use Add lesson, Add test and the pencil and bin icons. Changes save straight away. Without a folder or login, import the Demo copy or a zip from the Sharing hub: it is stored in this browser and can be edited.',
   },
 ];
 

@@ -17,7 +17,7 @@ Five views (the fifth, Sharing hub, only works signed in; see `supabase/README.m
 | Revision | `src/Revision.tsx` | Five-stage spaced repetition over previously answered questions |
 | Sharing hub | `src/Sharing.tsx` | Publish a snapshot of a workspace (picked lessons/tests/roadmaps, no revision) and clone other people's snapshots into a new workspace. Logic: `services/sharingSnapshot.ts` (snapshot + sanitising), `services/sharedWorkspaces.ts` (Supabase calls) |
 
-Duplicating and merging workspaces live in the workspace menu (`components/DuplicateWorkspaceDialog.tsx`, `components/MergeWorkspaceDialog.tsx`, pure logic in `services/workspaceMerge.ts`, cloud + revision records in `services/cloudMerge.ts`).
+The workspace dropdown lists workspaces plus "Manage workspaces…"; everything else (rename via `renameWorkspace` in `WorkspaceContext`, download, remove, browse, import, duplicate, merge) lives in `components/ManageWorkspacesDialog.tsx`; markers are `components/WorkspaceMarkers.tsx`; `uniqueWorkspaceName`/`workspaceNameProblem` are pure helpers in `utils/workspaceList.ts`. Duplicating and merging workspaces are opened from there (`components/DuplicateWorkspaceDialog.tsx`, `components/MergeWorkspaceDialog.tsx`, pure logic in `services/workspaceMerge.ts`, cloud + revision records in `services/cloudMerge.ts`).
 
 Guiding principle: the app is a **language-learning helper, not a teacher**. Content is authored (often with AI) as plain files; the app just organises, quizzes and schedules review.
 
@@ -66,7 +66,7 @@ src/
     revisionSession.ts     Pure helpers for the revision page (stars, due questions, row upsert)
     roadmapYaml.ts         Pure roadmap completeness and label from YAML
     unsavedChanges.ts      Navigation guard rules
-  data/                    Bundled demo content (roadmaps/, lessons/, tests/) — loaded with import.meta.glob
+  data/demo/               Bundled Demo workspace content (roadmaps/, lessons/, tests/) — loaded with import.meta.glob; data/guides/ holds the prompt guides
   worker.ts                Cloudflare Worker: /api/audio-proxy with host allowlist
   services/revisionDb.ts   Dexie schema, workspace storage keys, insert/query/export/import
 vite.config.ts             Vite config (composes plugins)
@@ -106,7 +106,13 @@ flowchart LR
 `src/services/workspace.ts` → `loadWorkspaceContent(handle?)` (folder reads in `workspaceFolder.ts`, bundled data in `workspaceBundled.ts`):
 
 1. If a workspace folder handle exists, read `lessons/`, `tests/`, `roadmaps/`, plus `structure.yaml` files from it.
-2. Otherwise (or on failure) use the bundled defaults from `src/data/`, which are compiled into the build via `import.meta.glob(..., { query: '?raw', eager: true })`.
+2. Otherwise (or on failure) use the default workspace, which is **empty** (`createDefaultWorkspaceContent`). The sample content lives in `src/data/demo/` (compiled in via `import.meta.glob(..., { query: '?raw', eager: true })`) and is offered as the **Demo workspace** card (`createDemoWorkspaceContent`); it is never opened directly, only imported as a copy. Bundled content is never uploaded or written anywhere, so changing what is bundled never touches a user's saved data; revision records of the old default key stay where they were. "Import copy" creates a new cloud workspace from it when signed in (`createCloudWorkspaceFromContent`), otherwise a **browser workspace**.
+
+**Browser workspaces** (`services/localWorkspaceStore.ts`): Dexie DB `skill-map-local-workspaces`, one record per workspace `{key: 'local-<hex>', name, content, updatedAt}` holding the whole `WorkspaceContent` (roadmaps, lessons, tests). Used when signed out: Demo import and zip import (`createBrowserWorkspace`). The selection is persisted as `{cloudKey, browser: true}` and reloaded from the store. All edits go through `updateWorkspace` in `WorkspaceContext`, which writes the whole record; `persistRoadmap`/`persistStructure` patch the content with `withRoadmap`/`withStructure`. `isBrowserWorkspace` enables editing without a login or folder. Browser workspaces count as local content. On sign-in `services/browserWorkspaceUpload.ts` backs up every browser workspace whose key is not in the account yet (same key and name, content pushed, content base hash written); the open one is left to the normal sync, whose first run shows the usual "Review workspace sync" dialog. Covered by e2e W-08. Deleting one removes only the store record; revision answers (`skill-map-revision-db-<key>`) are kept. Data is lost if the user clears site data, hence the crossed-out ☁ marker (browser workspace not in the cloud) and the login warning in the tutorial.
+
+### 4.1a First-time tutorial
+
+`hooks/useTutorial.ts` (state, first-launch rule, persistence), `services/tutorialSteps.ts` (the steps and which apply: pure), `services/tutorialState.ts` (done flag per account or device, step memory: pure), `services/tutorialLayout.ts` (card and Skip placement: pure) and `components/tutorial/TutorialOverlay.tsx` (four dark panels around the target's rectangle, so the hole is a real hole and clicks pass through to the element). Targets are found by `data-tour` attributes on the nav links, tabs, Me controls and Demo button. `AuthContext.ready` tells it when the stored sign-in has been checked. The account flag is written with `supabase.auth.updateUser({ data })`, so no migration is needed.
 
 Formats:
 
@@ -239,7 +245,7 @@ Still open:
 │  FolderSource   File System Access (desktop Chromium)     │
 │  ZipSource      import/export a .zip pack (any device)    │
 │  OpfsSource     browser-private copy for offline (PWA)    │
-│  BundledSource  src/data/ demo content                    │
+│  BundledSource  src/data/demo/ demo content               │
 │  UrlSource      packs from a GitHub repo or raw URL       │
 ├───────────────────────────────────────────────────────────┤
 │ Progress sync adapters                                    │

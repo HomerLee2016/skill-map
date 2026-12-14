@@ -16,6 +16,7 @@ import { useAutoLayout } from './hooks/useAutoLayout';
 import { RoadmapSidebar } from './components/Sidebar/RoadmapSidebar';
 import { Sidebar } from './components/Sidebar/Sidebar';
 import { useWorkspace } from './contexts/WorkspaceContext';
+import { EmptyWorkspaceHint } from './components/EmptyWorkspaceHint';
 import { ConfirmDeleteDialog } from './components/editor/ConfirmDeleteDialog';
 import { calculateCompleteness, getRoadmapLabel } from './utils/roadmapYaml';
 
@@ -45,6 +46,11 @@ function Roadmap({ darkMode, onGoToLesson, onGoToTest, onUnsavedChangesChange }:
     onUnsavedChangesChange,
   );
 
+  // Read inside the effect below without being one of its triggers: picking or creating a roadmap must not reload the
+  // saved list, or a new roadmap that is not saved yet would vanish the moment it is created.
+  const selectedRoadmapIdRef = useRef(selectedRoadmapId);
+  useEffect(() => { selectedRoadmapIdRef.current = selectedRoadmapId; }, [selectedRoadmapId]);
+
   useEffect(() => {
     if (workspace.roadmaps.length === 0) {
       setRoadmaps([]);
@@ -55,8 +61,9 @@ function Roadmap({ darkMode, onGoToLesson, onGoToTest, onUnsavedChangesChange }:
     }
 
     setRoadmaps(workspace.roadmaps);
-    const nextId = workspace.roadmaps.some((roadmap) => roadmap.id === selectedRoadmapId)
-      ? selectedRoadmapId
+    const keepId = selectedRoadmapIdRef.current;
+    const nextId = workspace.roadmaps.some((roadmap) => roadmap.id === keepId)
+      ? keepId
       : workspace.roadmaps[0]?.id || 'untitled';
 
     setSelectedRoadmapId(nextId);
@@ -65,7 +72,7 @@ function Roadmap({ darkMode, onGoToLesson, onGoToTest, onUnsavedChangesChange }:
       setYamlText(selectedRoadmap.yaml);
       lastSavedYamlRef.current = selectedRoadmap.yaml;
     }
-  }, [selectedRoadmapId, workspace.roadmaps, workspaceVersion, lastSavedYamlRef]);
+  }, [workspace.roadmaps, workspaceVersion, lastSavedYamlRef]);
 
   const { leftWidth, startResize } = useResizePanel();
   const ignoreYamlUpdateRef = useRef<boolean>(false);
@@ -212,6 +219,8 @@ function Roadmap({ darkMode, onGoToLesson, onGoToTest, onUnsavedChangesChange }:
         onEdgeClick={onEdgeClick}
         toolbar={{ onAutoAlign, showDetails, setShowDetails, onAddNode: onCreateNode, tipsOpen, setTipsOpen }}
       />
+
+      {workspace.roadmaps.length === 0 ? <div className="roadmap-empty-hint"><EmptyWorkspaceHint what="roadmaps" /></div> : null}
 
       {notice.length > 0 ? (
         <div className="ce-notice roadmap-notice" role="status">

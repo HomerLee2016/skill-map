@@ -57,10 +57,23 @@ export async function pickLocalFolder(page: Page, name: string, files: Record<st
     (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(name);
   }, { name, files });
   await page.locator('.top-bar-workspace-trigger').click();
-  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Browse from local' }).click();
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: '+ Browse from local' }).click();
   await expect(page.locator('.top-bar-workspace-label')).toHaveText(name, { timeout: 15_000 });
   await page.waitForTimeout(1500);
 }
 
 export const QUIZ_YAML = (title: string, ...questions: string[]) =>
   `quiz_title: ${title}\nquestions:\n${questions.map((question, index) => `  - question_number: ${index + 1}\n    question: "${question}"\n    options: ["A", "B", "C"]\n    correct_answer: "A"\n`).join('')}`;
+
+/**
+ * Imports a copy of the built-in Demo into a new workspace (cloud when signed in, stored in the browser when signed out).
+ * The default workspace itself is empty.
+ */
+export async function loadDemoWorkspace(page: Page) {
+  await goTo(page, 'Sharing hub');
+  const action = page.locator('.page-panel--active [data-tour="demo-action"]');
+  await action.click();
+  await expect(page.locator('.top-bar-workspace-trigger')).toContainText('Demo copy');
+  await page.waitForTimeout(400);
+}

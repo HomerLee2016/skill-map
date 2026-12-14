@@ -144,7 +144,14 @@ export class FakeBackend {
       this.db[table] = this.db[table].filter((row) => !doomed.has(row));
       return reply(204, '');
     }
-    if (method === 'POST' || method === 'PATCH') {
+    if (method === 'PATCH') {
+      // A real update: only the rows the filter matches change (the body holds just the new column values).
+      const changes = JSON.parse(request.postData() || '{}') as Row;
+      if (changes[ownerColumn] !== undefined && changes[ownerColumn] !== user.id) return reply(403, { message: 'new row violates row-level security policy' });
+      for (const row of this.filter(writable, url.searchParams)) Object.assign(row, changes);
+      return reply(204, '');
+    }
+    if (method === 'POST') {
       const body = JSON.parse(request.postData() || '[]') as Row | Row[];
       for (const row of Array.isArray(body) ? body : [body]) {
         if (row[ownerColumn] !== undefined && row[ownerColumn] !== user.id) return reply(403, { message: 'new row violates row-level security policy' });

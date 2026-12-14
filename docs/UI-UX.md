@@ -34,8 +34,9 @@
 A **workspace** is one course (for example Japanese, Spanish). It is a local folder, a cloud-only copy, or both. The workspace menu (click the pill) lists them with:
 - `📁` linked to a folder on this device, `☁` saved in the account
 - a **red number bubble** = revision questions due now (shown for every workspace, folder or cloud-only)
-- `⬇️` download as ZIP, `🗑️` remove
-- actions: Browse from local, Import .zip (browsers without a folder picker), Duplicate, Merge
+- `☁✕` (red ✕) = stored only in this browser, not backed up (signed out)
+
+The dropdown holds only that list (tap a row to open it) and **Manage workspaces…**. The **Manage workspaces** modal (`ManageWorkspacesDialog.tsx`) has, per row, `✏️` rename, `⬇️` download as ZIP and `🗑️` remove, and below the list: + Browse from local, + Import .zip, Duplicate and Merge, always visible: Duplicate and Merge are greyed out with a short reason underneath until you are signed in with one / two workspaces in your account. Rename is inline (Save name / Cancel), needs a free non-empty name (max 200) and works for browser and cloud workspaces; a folder workspace takes the folder's name, so its pencil is disabled. Remove swaps the modal for the confirm step and Cancel returns to the list (never two dialogs at once). A new browser or Demo copy whose name is taken gets the next number ("Demo copy 2"); existing names are never changed.
 
 ### Me page (`Me.tsx`)
 Opened by the Me button (desktop) or the Me tab (phone). Top to bottom:
@@ -44,6 +45,7 @@ Opened by the Me button (desktop) or the Me tab (phone). Top to bottom:
 - **Display name**: one name per account, saved with the single blue **Save** button (it only appears when the name changed). It is the name the Sharing hub shows, and the hub always reads the latest, so older shares update too. The publish dialog no longer asks for a name. Until you set one, your Google name (else "Anonymous") is used; the email is never shown;
 - **Sync**: Auto sync toggle, "Last synced", and an amber "N items changed in two places" row when a sync found a conflict (opens the conflict dialog);
 - **Theme**: Light / Dark / Device cards (radio group: icon with the label underneath);
+- **Tutorial**: one secondary **Replay tutorial** button (not a toggle; it also shows signed out). It starts the first-time tour again and does not change whether the tour counts as done;
 - **Admin** row (admins only; opens the Admin page, Me stays highlighted);
 - **Sign out**. Signed out: a short text and **Sign in with Google**, plus the Theme cards.
 Needs the `user_profiles` migration (`supabase/migrations/20261128000000_user_profiles.sql`); without it saving shows "Profiles need the user profiles database script…" and nothing changes. Sync questions (conflicts, reviews) open from `components/SyncDialogs.tsx` at app level, so they appear on every screen.
@@ -54,8 +56,16 @@ Needs the `user_profiles` migration (`supabase/migrations/20261128000000_user_pr
 - **Lessons**: sidebar tree of lessons; the right side renders the lesson markdown (audio players inline). Icon buttons **✏ Edit** and **🗑 Delete** (tooltips, no text) sit at the right of the lesson's title row. Sidebar: **＋ Add lesson**; the title row has collapse-all and expand-all icons and a **⋮** menu (Add folder, Manage lesson). No separate section header under it.
 - **Tests**: sidebar tree of tests; the right side runs one question at a time with a question tracker, instant right/wrong feedback (after a wrong answer the blue **Next Question** is the single primary button), optional audio and auto-advance, a score screen and a review of wrong answers. Icon buttons **✏ Edit** and **🗑 Delete** sit on the test's subtitle row; answer options have 8 px between them (44 px tall on phone). Sidebar: **＋ Add test**; the title row has the same icons and **⋮** menu (Add folder, Manage test).
 - **Revision**: five-star spaced repetition over answered questions. The Learnt summary card shows the charts and score cards, then the table. A **⋮ kebab menu** at the card's top-right holds Remove records, Import revision data, Export revision data and Remove local data. Remove records switches the card's top-right to a secondary **Remove (n)** (opens the red confirm dialog) and **Cancel** while rows are ticked.
-- **Sharing hub**: publish a snapshot (shown under your Me display name), browse and clone others' workspaces, vote/star, report.
+- **Sharing hub**: publish a snapshot (shown under your Me display name), browse and clone others' workspaces, vote/star, report. A pinned **Demo workspace** card sits above the list (also signed out): counts, a "What is inside" list and one button. One blue **Import copy** button makes a new editable workspace "Demo copy", opens it and touches nothing else: in your account when signed in, otherwise stored in this browser (IndexedDB). Browser workspaces that are not in your account show a ☁ with a red ✕ ("Not backed up") in the workspace menu, which turns into the normal ☁ once they are uploaded; deleting one asks you to type its name and suggests a ZIP backup first. The Demo itself is never listed in the workspace menu.
+- **Empty workspace**: a new workspace (the Default one) has no lessons, tests or roadmaps. Each of those pages says so, points at **＋ Add lesson / Add test** where it exists, and offers a secondary **Open Sharing hub** button (`EmptyWorkspaceHint`).
 - **Admin** (only for users in the database's `app_admins` table; hidden for everyone else): lists every Supabase script bundled with the build as Applied / Not run (checked against `migration_log` and the real tables), with one primary **Check again** button.
+
+### First-time tutorial (`useTutorial`, `components/tutorial/TutorialOverlay.tsx`)
+- A dark layer covers the whole screen except one highlighted element (blue ring). Only that element and the tour card can be used: other taps and Enter/Space do nothing and the card's hint line flashes red. **Skip tutorial** is a pill at the top right, level with the top bar (it drops just below the bar when the highlighted element sits there, e.g. the Me avatar). Skip ends the tour for good.
+- Steps (`services/tutorialSteps.ts`): Welcome, Sign in (signed out only; the button is secondary "Skip login"), a warning that data then lives only in this browser and may be lost (only after Skip login), Demo (only while the workspace is empty; click the highlighted **Import copy**), then one step per tab (click the highlighted tab: Roadmap, Lessons, Tests, Revision, Share, Me; on a phone Lessons is the Study tab and Tests the switch under the bar), and a last card on **Replay tutorial** with **Done**.
+- Starts on first launch only: per account when signed in (flag `skill_map_tutorial_done` in the Supabase user metadata plus a local copy), per device when signed out (`skill-map.tutorial-done`). Finishing or skipping marks it done. The current step is remembered (`skill-map.tutorial-progress`), so the Google sign-in redirect or a reload continues the tour, and the login step drops out once signed in. Without usable browser storage it never auto-starts (it could not remember), but Replay works.
+- If the highlighted element cannot be shown (for example the page links folded into ☰ at 769 to 900 px) the card shows a **Next** button instead of leaving the user stuck. The same happens when the highlighted button is disabled.
+- E2E: tests mark the tour done by default (`tutorial: false` fixture option); `e2e/tutorial.spec.ts` sets `tutorial: true`.
 
 ## 4. Editing lessons and tests (new)
 
@@ -133,7 +143,7 @@ All modals share `.modal-overlay` (dimmed backdrop) and `.modal-dialog` (rounded
 ## 9. Behaviour rules worth remembering
 
 - Anything the user changes is saved straight away (no global Save), except the roadmap YAML which has an explicit Save and an unsaved-changes prompt.
-- Editing is only offered when it can be saved: signed in, or a folder workspace. Otherwise the buttons are disabled and a line explains why. The built-in demo workspace cannot be edited.
+- Editing is only offered when it can be saved: signed in, a folder workspace, or a workspace stored in this browser (Demo copy or a zip import while signed out). Otherwise the buttons are disabled and a line explains why. A fresh Default workspace is empty and, signed in, editable.
 - Errors are shown next to the action that caused them, in plain words, with what was or was not changed.
 - A picture the user uploads is never saved straight away: they review the cut first (crop dialog). Preset avatars still save on tap. Size limits are applied to the cropped result, so no 720 px shrink is needed any more.
 - Emulating "large text" in tests: a body `zoom` or a root `font-size` hack misleads (zoom breaks `vh`, the app is mostly px). Raise the font size of the dialog itself and check Save and Cancel stay visible.

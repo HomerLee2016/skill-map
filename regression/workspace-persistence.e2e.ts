@@ -81,9 +81,11 @@ async function expectWorkspaceContent(page: Page, name: keyof typeof WORKSPACES,
 }
 
 async function newContext(userDataDir: string): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await chromium.launchPersistentContext(userDataDir, { headless: true });
+  const context = await chromium.launchPersistentContext(userDataDir, { headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
   // tsx/esbuild wraps named functions in __name(), which does not exist inside page.evaluate.
   await context.addInitScript('globalThis.__name = (fn) => fn;');
+  // The first-time tutorial would cover the page; this script is not about it.
+  await context.addInitScript("localStorage.setItem('skill-map.tutorial-done', '1');");
   const page = context.pages()[0] ?? (await context.newPage());
   page.on('pageerror', (err) => console.log(`  [pageerror] ${err.message}`));
   await page.goto(BASE_URL);
@@ -102,6 +104,7 @@ async function run() {
     await stubPicker(page, 'ws-alpha');
     await page.locator('.top-bar-workspace-trigger').click();
     await page.locator('.top-bar-workspace-menu-item--action').click();
+    await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Browse from local' }).click();
     await waitIdle(page);
     await expectWorkspaceContent(page, 'ws-alpha', 'after select');
 
@@ -109,6 +112,7 @@ async function run() {
     await stubPicker(page, 'ws-beta');
     await page.locator('.top-bar-workspace-trigger').click();
     await page.locator('.top-bar-workspace-menu-item--action').click();
+    await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: 'Browse from local' }).click();
     await waitIdle(page);
     await expectWorkspaceContent(page, 'ws-beta', 'after second select');
 

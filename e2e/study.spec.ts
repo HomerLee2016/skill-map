@@ -1,6 +1,6 @@
 // D–F, H, L: Roadmap, Lessons, Tests, Revision and Admin pages.
 import { test, expect } from './support/test';
-import { activePage, activePanel, goTo, openApp, scrollsSideways } from './support/app';
+import { activePage, activePanel, goTo, loadDemoWorkspace, openApp, scrollsSideways } from './support/app';
 
 async function openSidebar(page: import('@playwright/test').Page) {
   const panel = activePanel(page);
@@ -9,6 +9,7 @@ async function openSidebar(page: import('@playwright/test').Page) {
 
 test('D-01 the roadmap shows skill nodes and no console errors', async ({ page, pageErrors }) => {
   await openApp(page);
+  await loadDemoWorkspace(page);
   await goTo(page, 'Roadmap');
   await expect(activePanel(page).locator('.react-flow__node').first()).toBeVisible();
   expect(pageErrors).toEqual([]);
@@ -30,6 +31,7 @@ test('E-01 the Lessons sidebar has one title, a ⋮ menu and no icon-button row'
 
 test('E-02 The Collapse all and Expand all icons fold the folder tree', async ({ page }) => {
   await openApp(page);
+  await loadDemoWorkspace(page);
   await goTo(page, 'Lessons');
   await openSidebar(page);
   const panel = activePanel(page);
@@ -65,6 +67,7 @@ test('F-01 the Tests sidebar has one title and the same ⋮ menu', async ({ page
 
 test('F-02 answering right shows green, then Next Question is the single primary button', async ({ page }) => {
   await openApp(page);
+  await loadDemoWorkspace(page);
   await goTo(page, 'Tests');
   const panel = activePanel(page);
   const prompt = panel.locator('.test-question__prompt');

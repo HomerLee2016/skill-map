@@ -17,6 +17,9 @@ import { useIsAdmin } from './hooks/useIsAdmin';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { useWorkspace, WorkspaceProvider } from './contexts/WorkspaceContext';
 import type { PageId } from './types';
+import { NavigationContext } from './contexts/NavigationContext';
+import { useTutorial } from './hooks/useTutorial';
+import { TutorialOverlay } from './components/tutorial/TutorialOverlay';
 import { shouldPromptBeforeNavigation } from './utils/unsavedChanges';
 
 function AppContent() {
@@ -89,7 +92,10 @@ function AppContent() {
     handleNavigate('tests');
   };
 
+  const tutorial = useTutorial(page, handleNavigate);
+
   return (
+    <NavigationContext.Provider value={handleNavigate}>
       <div className={darkMode ? 'app-layout app-shell-dark' : 'app-layout app-shell-light'}>
         <TopBar
           currentPage={page}
@@ -148,6 +154,7 @@ function AppContent() {
               themePreference={themePreference}
               onThemePreferenceChange={changeTheme}
               onNavigate={handleNavigate}
+              onReplayTutorial={tutorial.start}
             />
           </div>
           {isAdmin ? (
@@ -161,7 +168,17 @@ function AppContent() {
         </main>
         <MobileNav currentPage={page} studyPage={studyPage} onNavigate={handleNavigate} />
         <SyncDialogs />
+        {tutorial.step ? (
+          <TutorialOverlay
+            step={tutorial.step}
+            skip={tutorial.skip}
+            pressButton={tutorial.pressButton}
+            targetClicked={tutorial.targetClicked}
+            continueWithoutTarget={tutorial.continueWithoutTarget}
+          />
+        ) : null}
       </div>
+    </NavigationContext.Provider>
   );
 }
 

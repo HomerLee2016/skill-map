@@ -115,7 +115,8 @@ async function selectOnPc(page: Page, name: string) {
     (window as any).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(n);
   }, name);
   await page.locator('.top-bar-workspace-trigger').click();
-  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Browse from local' }).click();
+  await page.locator('.top-bar-workspace-menu-item--action', { hasText: 'Manage workspaces' }).click();
+  await page.locator('.manage-ws-dialog .toolbar-btn', { hasText: '+ Browse from local' }).click();
   await page.waitForFunction(() => !document.querySelector('.top-bar-workspace-trigger')?.textContent?.includes('Loading'));
   await page.waitForTimeout(1800);
 }

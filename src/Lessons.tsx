@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { EmptyWorkspaceHint } from './components/EmptyWorkspaceHint';
 import { LessonMarkdown } from './utils/lessonMarkdown';
 import {
   addFolderToTree,
@@ -139,7 +140,7 @@ function Lessons({ selectedLessonId, onSelectedLessonIdChange }: LessonsProps) {
         />
         <CategorySection>
           {availableLessons.length === 0 ? (
-            <p className="lessons-empty">Add markdown files to <code>src/data/lessons/</code>.</p>
+            <p className="lessons-empty">No lessons yet.</p>
           ) : (
             <ContentTreeSidebar
               tree={tree}
@@ -166,6 +167,8 @@ function Lessons({ selectedLessonId, onSelectedLessonIdChange }: LessonsProps) {
             <ContentActions noun="lesson" blockedReason={editBlockedReason} onEdit={() => setEditor('edit')} onDelete={() => setDeleting(true)} />
             <LessonMarkdown content={selected.content} />
           </>
+        ) : availableLessons.length === 0 ? (
+          <EmptyWorkspaceHint what="lessons" addHint="＋ Add lesson in the sidebar" />
         ) : (
           <p className="lessons-empty">Select a lesson from the sidebar.</p>
         )}

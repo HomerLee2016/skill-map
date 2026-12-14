@@ -144,7 +144,7 @@ test('null or non-object shared content gives an empty workspace', () => {
 
 test('the bundled lessons satisfy the publish rules', async () => {
   const { readdirSync, readFileSync } = await import('node:fs');
-  const dir = new URL('../data/lessons/', import.meta.url);
+  const dir = new URL('../data/demo/lessons/', import.meta.url);
   const files = readdirSync(dir).filter((name) => name.endsWith('.md'));
   assert.ok(files.length > 0);
   for (const file of files) assert.deepEqual(lessonProblems(readFileSync(new URL(file, dir), 'utf8')), [], file);

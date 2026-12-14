@@ -37,6 +37,7 @@ export function MeButton({ currentPage, onNavigate }: { currentPage: PageId; onN
       type="button"
       className={active ? 'top-bar-icon-btn top-bar-me top-bar-me--active' : 'top-bar-icon-btn top-bar-me'}
       onClick={() => onNavigate('me')}
+      data-tour="nav-me"
       aria-label="Me"
       aria-current={active ? 'page' : undefined}
       title={user?.email ?? 'Me'}
