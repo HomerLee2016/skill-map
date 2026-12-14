@@ -6,14 +6,16 @@ import { listLocalWorkspaces, readLocalWorkspace } from './localWorkspaceStore';
 /**
  * Backs up every workspace stored in this browser to the signed-in account (same key, same name).
  * Workspaces whose key already exists in the account are left alone (the normal sync handles those), and so is the one
- * that is open, because the sync is already working on it. Returns the keys that were uploaded.
+ * that is open (or about to be restored as the open one), because the sync is working on it and a second writer would
+ * make it see a half-uploaded copy. Returns the keys that were uploaded.
  */
-export async function uploadBrowserWorkspaces(client: SupabaseClient, userId: string, openKey: string | null): Promise<string[]> {
+export async function uploadBrowserWorkspaces(client: SupabaseClient, userId: string, isOpen: (key: string) => boolean): Promise<string[]> {
   const [browser, cloud] = await Promise.all([listLocalWorkspaces(), listCloudWorkspaces(client)]);
   const inCloud = new Set(cloud.map((entry) => entry.key));
   const uploaded: string[] = [];
   for (const entry of browser) {
-    if (entry.key === openKey || inCloud.has(entry.key)) continue;
+    // Asked again for every workspace: the user may open one while the others are being uploaded.
+    if (isOpen(entry.key) || inCloud.has(entry.key)) continue;
     const record = await readLocalWorkspace(entry.key);
     if (!record) continue;
     try {

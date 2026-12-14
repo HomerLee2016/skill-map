@@ -166,10 +166,14 @@ test.describe('sign-in after browser workspaces', () => {
     await context.addInitScript((id) => localStorage.setItem(`skill-map.tutorial-done.${id}`, '1'), ANN.id);
     await page.reload();
     await page.locator('.top-bar-workspace-trigger').waitFor();
-    // The open workspace goes through the normal first sync, which asks to review what will be uploaded.
-    await page.getByRole('button', { name: 'Apply' }).click({ timeout: 15_000 });
-    await expect.poll(() => backend.db.workspaces.length, { timeout: 15_000 }).toBe(2);
-    await expect.poll(() => new Set(backend.db.lessons.map((row) => row.workspace_key)).size, { timeout: 15_000 }).toBe(2);
+    // The open workspace may go through the normal first sync, which asks to review what will be uploaded (or the
+    // backup reaches it first and there is nothing to review). Answer the dialog whenever it shows up.
+    await expect.poll(async () => {
+      const apply = page.getByRole('button', { name: 'Apply' });
+      if (await apply.isVisible()) await apply.click();
+      return new Set(backend.db.lessons.map((row) => row.workspace_key)).size;
+    }, { timeout: 20_000 }).toBe(2);
+    expect(backend.db.workspaces.length).toBe(2);
 
     await openManage(page);
     await expect(manage(page).locator('.manage-ws-name')).toHaveText(['Demo copy 2', 'Demo copy']);
