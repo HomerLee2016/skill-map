@@ -15,12 +15,12 @@ test('a folder workspace opens by its folder name, as loading it later does', ()
   assert.equal(storageKeyForSavedSelection({ name: 'My Folder', path: '' }), deriveWorkspaceStorageKey('My Folder'));
 });
 
-test('a keyed workspace with no copy yet falls back to the default store only once sign-in is settled', () => {
-  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: true, hasCopy: false, authPending: true }), false);
-  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: true, hasCopy: false, authPending: false }), true);
+test('a keyed workspace with no copy yet falls back to the default store only when the cloud copy is reachable (sign-in settled, network up)', () => {
+  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: true, hasCopy: false, unreachable: true }), false);
+  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: true, hasCopy: false, unreachable: false }), true);
 });
 
 test('no fallback when the workspace has a copy or is not keyed', () => {
-  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: true, hasCopy: true, authPending: false }), false);
-  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: false, hasCopy: false, authPending: false }), false);
+  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: true, hasCopy: true, unreachable: false }), false);
+  assert.equal(shouldFallBackToDefaultWorkspace({ keyed: false, hasCopy: false, unreachable: false }), false);
 });
