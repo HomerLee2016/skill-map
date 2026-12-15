@@ -31,7 +31,7 @@ function Diagnostics({ active }: { active: boolean }) {
   ];
   return (
     <>
-      <h3 className="sharing-title">Diagnostics</h3>
+      <h3 className="sharing-section-title">Diagnostics</h3>
       <ul className="admin-migrations">
         {rows.map(([label, value]) => (
           <li key={label} className="admin-migration">
