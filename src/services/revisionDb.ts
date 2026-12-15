@@ -68,6 +68,8 @@ export class RevisionDexieStore extends Dexie {
 
 // Starts on the last opened workspace's store (not the default one), so the first paint and offline use show this device's own records.
 let activeWorkspaceStorageKey = storageKeyForSavedSelection(readPersistedWorkspaceSelection());
+/** The store the app opened with at startup (shown in Admin diagnostics). */
+export const startupWorkspaceStorageKey = activeWorkspaceStorageKey;
 export let revisionStore = new RevisionDexieStore(activeWorkspaceStorageKey);
 
 export function getActiveWorkspaceStorageKey(): string {
@@ -300,4 +302,31 @@ export async function importRevisionData(json: string): Promise<number> {
 
   notifyRevisionRecordsChanged();
   return records.length;
+}
+
+export interface RevisionStoreCount {
+  storageKey: string;
+  records: number;
+  due: number;
+}
+
+/** Every revision store this browser holds, with its record and due counts (Admin diagnostics). */
+export async function listRevisionStoreCounts(now: string = new Date().toISOString()): Promise<RevisionStoreCount[]> {
+  const prefix = 'skill-map-revision-db-';
+  const names = (await Dexie.getDatabaseNames()).filter((name) => name.startsWith(prefix)).sort();
+  const counts: RevisionStoreCount[] = [];
+  for (const name of names) {
+    const storageKey = name.slice(prefix.length);
+    const store = new RevisionDexieStore(storageKey);
+    try {
+      counts.push({
+        storageKey,
+        records: await store.completed_questions.count(),
+        due: await store.completed_questions.where('next_revision_time').belowOrEqual(now).count(),
+      });
+    } finally {
+      store.close();
+    }
+  }
+  return counts;
 }

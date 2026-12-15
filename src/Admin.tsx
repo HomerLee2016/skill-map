@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabaseClient';
+import { useWorkspace } from './contexts/WorkspaceContext';
+import { getActiveWorkspaceStorageKey, listRevisionStoreCounts, startupWorkspaceStorageKey, type RevisionStoreCount } from './services/revisionDb';
+import { readPersistedWorkspaceSelection } from './utils/workspacePersistence';
 import { buildMigrationReport, fetchMigrationRows, type MigrationReport, type MigrationState } from './services/migrationStatus';
 
 const STATE_LABEL: Record<MigrationState, string> = {
@@ -8,6 +11,48 @@ const STATE_LABEL: Record<MigrationState, string> = {
   broken: 'Logged, but objects missing',
   missing: 'Not run',
 };
+
+/** What this device is running and which revision stores it holds, readable on a phone without dev tools. */
+function Diagnostics({ active }: { active: boolean }) {
+  const { workspaceSelectionLabel, workspaceKey, isLoading } = useWorkspace();
+  const [stores, setStores] = useState<RevisionStoreCount[] | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    listRevisionStoreCounts().then(setStores).catch(() => setStores([]));
+  }, [active, workspaceKey, isLoading]);
+  const saved = readPersistedWorkspaceSelection();
+  const rows: [string, string][] = [
+    ['Build', `${__BUILD_COMMIT__} · ${__BUILD_TIME__.slice(0, 16).replace('T', ' ')} UTC`],
+    ['Workspace', `${workspaceSelectionLabel}${isLoading ? ' (loading)' : ''}`],
+    ['Saved selection', saved ? `${saved.name}${saved.cloudKey ? ` · key ${saved.cloudKey}` : ' · folder'}${saved.browser ? ' · browser' : ''}` : 'none'],
+    ['Store at startup', startupWorkspaceStorageKey],
+    ['Store now', getActiveWorkspaceStorageKey()],
+    ['Workspace key', workspaceKey],
+  ];
+  return (
+    <>
+      <h3 className="sharing-section-title">Diagnostics</h3>
+      <ul className="admin-migrations">
+        {rows.map(([label, value]) => (
+          <li key={label} className="admin-migration">
+            <span className="admin-migration-name">{label}</span>
+            <span className="sharing-muted">{value}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="sharing-muted">Revision stores in this browser (records · due):</p>
+      <ul className="admin-migrations">
+        {(stores ?? []).map((store) => (
+          <li key={store.storageKey} className="admin-migration">
+            <span className="admin-migration-name">{store.storageKey}{store.storageKey === getActiveWorkspaceStorageKey() ? ' (open)' : ''}</span>
+            <span className="sharing-badge">{store.records} · {store.due}</span>
+          </li>
+        ))}
+        {stores && stores.length === 0 ? <li className="sharing-muted">None found.</li> : null}
+      </ul>
+    </>
+  );
+}
 
 /** Admin page (only shown to users in app_admins): is every Supabase script in this build applied? */
 function Admin({ active }: { active: boolean }) {
@@ -57,6 +102,7 @@ function Admin({ active }: { active: boolean }) {
             ) : null}
           </>
         ) : null}
+        <Diagnostics active={active} />
         <div className="admin-actions">
           <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={() => { void check(); }} disabled={loading}>
             {loading ? 'Checking…' : 'Check again'}
