@@ -16,3 +16,10 @@ export function deriveWorkspaceStorageKey(workspacePath: string | null | undefin
 
 export const DEMO_WORKSPACE_NAME = 'Demo';
 export const DEMO_WORKSPACE_DESCRIPTION = 'A small sample workspace: a few roadmaps, lessons and tests to try the app with.';
+
+/** The revision-store key of the workspace saved as the last selection, so a reload opens this device's own records at once. */
+export function storageKeyForSavedSelection(selection: { name: string; path: string; cloudKey?: string } | null): string {
+  if (!selection) return deriveWorkspaceStorageKey(null);
+  if (selection.cloudKey) return selection.cloudKey;
+  return deriveWorkspaceStorageKey(selection.path || selection.name);
+}

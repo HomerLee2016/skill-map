@@ -43,7 +43,8 @@ export interface CompletedQuestionInsert {
   audio_track_url?: string;
 }
 
-import { deriveWorkspaceStorageKey } from './workspaceKey';
+import { deriveWorkspaceStorageKey, storageKeyForSavedSelection } from './workspaceKey';
+import { readPersistedWorkspaceSelection } from '../utils/workspacePersistence';
 import { createQuestionHash } from './questionHash';
 import type { QuestionMove } from './questionProgress';
 
@@ -65,7 +66,8 @@ export class RevisionDexieStore extends Dexie {
   }
 }
 
-let activeWorkspaceStorageKey = deriveWorkspaceStorageKey(null);
+// Starts on the last opened workspace's store (not the default one), so the first paint and offline use show this device's own records.
+let activeWorkspaceStorageKey = storageKeyForSavedSelection(readPersistedWorkspaceSelection());
 export let revisionStore = new RevisionDexieStore(activeWorkspaceStorageKey);
 
 export function getActiveWorkspaceStorageKey(): string {
