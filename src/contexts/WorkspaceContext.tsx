@@ -149,7 +149,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [browserWorkspaces, setBrowserWorkspaces] = useState<LocalWorkspaceInfo[]>([]);
   const [workspaceKey, setWorkspaceKey] = useState(() => deriveWorkspaceStorageKey(null));
   const loadRequest = useRef(0);
-  const [isLoading, setIsLoading] = useState(false);
+  // True from the first render: until the saved workspace is restored the revision store is the default one, whose old records must not show.
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedDirectoryHandle, setSelectedDirectoryHandle] = useState<FileSystemDirectoryHandle | null>(null);
   const [workspaceSelectionLabel, setWorkspaceSelectionLabel] = useState<string>(DEFAULT_WORKSPACE_LABEL);
   const [workspaceVersion, setWorkspaceVersion] = useState(0);
@@ -303,6 +304,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         if (!(await hasFolderAccess(restoredHandle, false))) {
           // Keep the user's folder selected and ask for access, instead of silently showing the bundled demo.
           setFolderToReconnect({ name: selectionLabel, handle: restoredHandle, label: selectionLabel });
+          setIsLoading(false);
           return;
         }
         setFolderToReconnect(null);
