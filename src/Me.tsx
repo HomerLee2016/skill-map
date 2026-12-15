@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './components/Avatar';
 import { useAuth } from './contexts/AuthContext';
+import { useWorkspace } from './contexts/WorkspaceContext';
 import { useSharedCloudSync } from './contexts/CloudSyncContext';
 import { useProfile } from './contexts/ProfileContext';
 import { avatarFromEmoji, PRESET_AVATARS } from './services/userProfile';
 import type { PageId } from './types';
 import { AvatarCropDialog } from './components/AvatarCropDialog';
+import { ClearLocalRevisionDialog } from './components/revision/ClearLocalRevisionDialog';
+import { clearOldDefaultRevisionRecords, countOldDefaultRevisionRecords, onRevisionRecordsPulled } from './services/revisionDb';
 import { loadImageForCrop } from './utils/avatarImage';
 import { formatLastSync } from './utils/syncStatus';
 import type { ThemePreference } from './utils/themePreference';
@@ -37,6 +40,14 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate, onR
   const [name, setName] = useState(profile.displayName);
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const { workspaceKey } = useWorkspace();
+  const [oldDefaultCount, setOldDefaultCount] = useState(0);
+  const [clearingOld, setClearingOld] = useState(false);
+  useEffect(() => {
+    const refresh = () => { void countOldDefaultRevisionRecords().then(setOldDefaultCount).catch(() => setOldDefaultCount(0)); };
+    refresh();
+    return onRevisionRecordsPulled(refresh);
+  }, [workspaceKey]);
   const [cropImage, setCropImage] = useState<ImageBitmap | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -102,6 +113,36 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate, onR
     </div>
   );
 
+  const deviceSection = oldDefaultCount > 0 ? (
+    <div className="me-section">
+      <h3 className="me-heading">This device</h3>
+      <div className="me-row me-row--muted">
+        <span>Old default records</span>
+        <span>{oldDefaultCount}</span>
+      </div>
+      <p className="sharing-muted">Left over from before workspaces. They are not in any workspace you use and are never synced.</p>
+      <button type="button" className="toolbar-btn" onClick={() => setClearingOld(true)}>Clear old records</button>
+      {clearingOld ? (
+        <ClearLocalRevisionDialog
+          recordCount={oldDefaultCount}
+          signedIn={false}
+          wording={{
+            title: 'Clear old default records',
+            warning: <>This removes {oldDefaultCount} old revision record{oldDefaultCount !== 1 ? 's' : ''} stored on <strong>this device</strong> for the empty default workspace.</>,
+            note: 'Your own workspaces, their lessons, tests, roadmaps and revision records are not touched. These old records were never synced, so they cannot be restored.',
+            confirm: 'Clear old records',
+          }}
+          onCancel={() => setClearingOld(false)}
+          onConfirm={async () => {
+            await clearOldDefaultRevisionRecords();
+            setOldDefaultCount(await countOldDefaultRevisionRecords());
+            setClearingOld(false);
+          }}
+        />
+      ) : null}
+    </div>
+  ) : null;
+
   const tutorialSection = (
     <div className="me-section">
       <h3 className="me-heading">Tutorial</h3>
@@ -122,6 +163,8 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate, onR
           ) : null}
           {themeButtons}
           {tutorialSection}
+
+          {deviceSection}
         </div>
       </div>
     );
@@ -225,6 +268,8 @@ function Me({ isAdmin, themePreference, onThemePreferenceChange, onNavigate, onR
         {themeButtons}
 
         {tutorialSection}
+
+        {deviceSection}
 
         {isAdmin ? (
           <div className="me-section">

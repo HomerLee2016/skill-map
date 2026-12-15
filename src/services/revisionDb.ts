@@ -238,6 +238,39 @@ export async function clearLocalRevisionData(store: RevisionDexieStore = revisio
   return cleared;
 }
 
+/**
+ * The default (empty) workspace's store is a leftover on devices that used the app before workspaces were keyed;
+ * it is never synced. These two helpers never touch the open store or any other workspace's store.
+ */
+async function openOldDefaultStore(): Promise<RevisionDexieStore | null> {
+  const key = deriveWorkspaceStorageKey(null);
+  if (key === activeWorkspaceStorageKey) return null;
+  if (!(await Dexie.exists(`skill-map-revision-db-${key}`))) return null;
+  return new RevisionDexieStore(key);
+}
+
+/** Records in the old default store; 0 when it is the open workspace or does not exist (never creates an empty store). */
+export async function countOldDefaultRevisionRecords(): Promise<number> {
+  const store = await openOldDefaultStore();
+  if (!store) return 0;
+  try {
+    return await store.completed_questions.count();
+  } finally {
+    store.close();
+  }
+}
+
+/** Clears the old default store (records and removal marks, no tombstones); returns how many records went. */
+export async function clearOldDefaultRevisionRecords(): Promise<number> {
+  const store = await openOldDefaultStore();
+  if (!store) return 0;
+  try {
+    return await clearLocalRevisionData(store);
+  } finally {
+    store.close();
+  }
+}
+
 export async function getCompletedQuestionsByQuiz(quizTitle: string): Promise<CompletedQuestionRecord[]> {
   return revisionStore.completed_questions.where('quiz_title').equals(quizTitle).toArray();
 }

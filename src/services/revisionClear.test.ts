@@ -82,3 +82,51 @@ test('questions that are only added or removed are not treated as edits', async 
   assert.deepEqual(findEditedQuestions([q('A'), q('B')], [q('A'), q('B'), q('C')]), []);
   assert.deepEqual(findEditedQuestions([q('A'), q('B')], [q('B'), q('A')]), []);
 });
+
+test('old default records: counted and cleared while another workspace is open, then reported as gone', async () => {
+  const { countOldDefaultRevisionRecords, clearOldDefaultRevisionRecords, deriveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } = await import('./revisionDb');
+  setActiveWorkspaceStorageKeyDirect('workspace-open-other');
+  const store = new RevisionDexieStore(deriveWorkspaceStorageKey(null));
+  await store.completed_questions.bulkAdd([record('a'), record('b')]);
+  store.close();
+
+  assert.equal(await countOldDefaultRevisionRecords(), 2);
+  assert.equal(await clearOldDefaultRevisionRecords(), 2);
+  assert.equal(await countOldDefaultRevisionRecords(), 0);
+});
+
+test('old default records: the open workspace is never touched, even if it is the default one', async () => {
+  const { countOldDefaultRevisionRecords, clearOldDefaultRevisionRecords, deriveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect, revisionStore } = await import('./revisionDb');
+  setActiveWorkspaceStorageKeyDirect(deriveWorkspaceStorageKey(null));
+  const { revisionStore: open } = await import('./revisionDb');
+  await open.completed_questions.add(record('keep'));
+
+  assert.equal(await countOldDefaultRevisionRecords(), 0);
+  assert.equal(await clearOldDefaultRevisionRecords(), 0);
+  assert.equal(await open.completed_questions.count(), 1);
+  void revisionStore;
+});
+
+test('old default records: counting never creates an empty store', async () => {
+  const { countOldDefaultRevisionRecords, deriveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } = await import('./revisionDb');
+  const Dexie = (await import('dexie')).default;
+  await Dexie.delete(`skill-map-revision-db-${deriveWorkspaceStorageKey(null)}`);
+  setActiveWorkspaceStorageKeyDirect('workspace-open-other-2');
+  assert.equal(await countOldDefaultRevisionRecords(), 0);
+  assert.equal(await Dexie.exists(`skill-map-revision-db-${deriveWorkspaceStorageKey(null)}`), false);
+});
+
+test('old default records: other workspaces\' stores keep every record', async () => {
+  const { clearOldDefaultRevisionRecords, deriveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } = await import('./revisionDb');
+  setActiveWorkspaceStorageKeyDirect('workspace-open-other-3');
+  const def = new RevisionDexieStore(deriveWorkspaceStorageKey(null));
+  await def.completed_questions.add(record('old'));
+  def.close();
+  const japanese = new RevisionDexieStore(deriveWorkspaceStorageKey('japanese'));
+  await japanese.completed_questions.bulkAdd([record('j1'), record('j2'), record('j3')]);
+
+  await clearOldDefaultRevisionRecords();
+
+  assert.equal(await japanese.completed_questions.count(), 3);
+  japanese.close();
+});
