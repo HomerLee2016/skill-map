@@ -12,6 +12,7 @@ import {
   type LocalWorkspaceInfo,
 } from '../services/localWorkspaceStore';
 import { deriveWorkspaceStorageKey, getDueRevisionCountForKey, setActiveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } from '../services/revisionDb';
+import { shouldFallBackToDefaultWorkspace } from '../services/workspaceKey';
 import {
   deleteCloudWorkspace,
   ensureCloudWorkspace,
@@ -139,7 +140,7 @@ async function hasFolderAccess(handle: FileSystemDirectoryHandle, ask: boolean):
 }
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, ready: authReady } = useAuth();
   const userId = user?.id ?? null;
   const [workspace, setWorkspace] = useState<WorkspaceContent>(() => createDefaultWorkspaceContent());
   // The newest content, for writes that must not start from a stale render; and the browser workspace that gets every change.
@@ -195,17 +196,20 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       // Signed in: this workspace's cloud copy is shown when there is no folder (e.g. phones)
       // and wherever the user chose "keep cloud". Cloud rows are per workspace, never the whole account.
       let cloudWorkspace = null;
+      let cloudUnreachable = false;
       const stored = browserKey ? await readLocalWorkspace(browserKey).catch(() => null) : null;
       if (supabase && userId && (!(handle || imported || stored) || isCloudPreferred(userId, nextKey))) {
         try {
           cloudWorkspace = await fetchCloudWorkspace(supabase, nextKey);
         } catch (error) {
           console.error('Failed to load the cloud workspace', error);
+          cloudUnreachable = true;
         }
       }
       let nextWorkspace = cloudWorkspace ?? imported?.content ?? stored?.content ?? null;
-      if (!nextWorkspace && (cloudKey || browserKey)) {
-        // Signed out (or the cloud copy is gone, or this browser's copy was cleared): open the empty default workspace rather than an empty keyed one.
+      // Signed out (or the cloud copy is gone, or this browser's copy was cleared): open the empty default workspace rather than an empty keyed one.
+      // Not while sign-in is still being restored or the network is down: the cloud copy is just not reachable, and the keyed store (this device's revision records) must stay open.
+      if (shouldFallBackToDefaultWorkspace({ keyed: Boolean(cloudKey || browserKey), hasCopy: Boolean(nextWorkspace), unreachable: cloudUnreachable || (Boolean(supabase) && !authReady) })) {
         nextKey = deriveWorkspaceStorageKey(null);
         setActiveWorkspaceStorageKey(null);
       }
@@ -223,7 +227,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     } finally {
       if (requestId === loadRequest.current) setIsLoading(false);
     }
-  }, [syncPendingRevisionCount, userId]);
+  }, [syncPendingRevisionCount, userId, authReady]);
 
   const loadWorkspaceForHandle = useCallback(
     (handle: FileSystemDirectoryHandle | null, fallbackLabel: string) => loadWorkspaceFor({ handle, fallbackLabel }),
