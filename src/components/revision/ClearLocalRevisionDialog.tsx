@@ -9,10 +9,12 @@ interface ClearLocalRevisionDialogProps {
   signedIn: boolean;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
+  /** Replaces the default title, warning and cloud note (the old default store has its own wording). */
+  wording?: { title: string; warning: React.ReactNode; note: React.ReactNode; confirm: string };
 }
 
 /** Warns before wiping this device's revision records for the open workspace; the typed word guards against a stray click. */
-export function ClearLocalRevisionDialog({ recordCount, signedIn, onCancel, onConfirm }: ClearLocalRevisionDialogProps) {
+export function ClearLocalRevisionDialog({ recordCount, signedIn, onCancel, onConfirm, wording }: ClearLocalRevisionDialogProps) {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,15 +32,15 @@ export function ClearLocalRevisionDialog({ recordCount, signedIn, onCancel, onCo
   };
 
   return createPortal(
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Remove local revision data">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={wording?.title ?? 'Remove local revision data'}>
       <div className="modal-dialog">
-        <h3 className="modal-title">Remove local revision data</h3>
+        <h3 className="modal-title">{wording?.title ?? 'Remove local revision data'}</h3>
         <p className="remove-warning remove-warning--danger">
-          This removes all {recordCount} revision record{recordCount !== 1 ? 's' : ''} stored on <strong>this device</strong> for the
-          open workspace. Your lessons, tests and roadmaps are not touched.
+          {wording ? wording.warning : <>This removes all {recordCount} revision record{recordCount !== 1 ? 's' : ''} stored on <strong>this device</strong> for the
+          open workspace. Your lessons, tests and roadmaps are not touched.</>}
         </p>
         <p className="remove-warning">
-          {signedIn
+          {wording ? wording.note : signedIn
             ? 'The cloud copy is not changed. The next sync downloads its records again, so anything wrong in the cloud comes back. If you have not synced, progress that only exists on this device is lost.'
             : 'You are not signed in, so nothing else holds this progress. Export your revision data first if you want to keep a copy.'}
         </p>
@@ -56,7 +58,7 @@ export function ClearLocalRevisionDialog({ recordCount, signedIn, onCancel, onCo
         <div className="modal-actions">
           <button type="button" className="toolbar-btn" onClick={onCancel} disabled={busy}>Cancel</button>
           <button type="button" className="toolbar-btn remove-confirm remove-confirm--danger" disabled={busy || !ready} onClick={() => { void confirm(); }}>
-            {busy ? 'Removing…' : 'Remove local data'}
+            {busy ? 'Removing…' : (wording?.confirm ?? 'Remove local data')}
           </button>
         </div>
       </div>
