@@ -23,3 +23,12 @@ export function storageKeyForSavedSelection(selection: { name: string; path: str
   if (selection.cloudKey) return selection.cloudKey;
   return deriveWorkspaceStorageKey(selection.path || selection.name);
 }
+
+/**
+ * A browser/cloud workspace whose copy could not be read opens the empty default workspace (and its store) instead.
+ * While sign-in is still being restored the cloud copy simply is not reachable yet, so that fallback must wait:
+ * otherwise a cold start shows the default store's records (or 0) until sign-in finishes.
+ */
+export function shouldFallBackToDefaultWorkspace({ keyed, hasCopy, authPending }: { keyed: boolean; hasCopy: boolean; authPending: boolean }): boolean {
+  return keyed && !hasCopy && !authPending;
+}

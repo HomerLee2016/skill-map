@@ -12,6 +12,7 @@ import {
   type LocalWorkspaceInfo,
 } from '../services/localWorkspaceStore';
 import { deriveWorkspaceStorageKey, getDueRevisionCountForKey, setActiveWorkspaceStorageKey, setActiveWorkspaceStorageKeyDirect } from '../services/revisionDb';
+import { shouldFallBackToDefaultWorkspace } from '../services/workspaceKey';
 import {
   deleteCloudWorkspace,
   ensureCloudWorkspace,
@@ -139,7 +140,7 @@ async function hasFolderAccess(handle: FileSystemDirectoryHandle, ask: boolean):
 }
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, ready: authReady } = useAuth();
   const userId = user?.id ?? null;
   const [workspace, setWorkspace] = useState<WorkspaceContent>(() => createDefaultWorkspaceContent());
   // The newest content, for writes that must not start from a stale render; and the browser workspace that gets every change.
@@ -204,8 +205,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         }
       }
       let nextWorkspace = cloudWorkspace ?? imported?.content ?? stored?.content ?? null;
-      if (!nextWorkspace && (cloudKey || browserKey)) {
-        // Signed out (or the cloud copy is gone, or this browser's copy was cleared): open the empty default workspace rather than an empty keyed one.
+      // Signed out (or the cloud copy is gone, or this browser's copy was cleared): open the empty default workspace rather than an empty keyed one.
+      // Not while sign-in is still being restored: the cloud copy is just not reachable yet, and the keyed store must stay open.
+      if (shouldFallBackToDefaultWorkspace({ keyed: Boolean(cloudKey || browserKey), hasCopy: Boolean(nextWorkspace), authPending: Boolean(supabase) && !authReady })) {
         nextKey = deriveWorkspaceStorageKey(null);
         setActiveWorkspaceStorageKey(null);
       }
@@ -223,7 +225,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     } finally {
       if (requestId === loadRequest.current) setIsLoading(false);
     }
-  }, [syncPendingRevisionCount, userId]);
+  }, [syncPendingRevisionCount, userId, authReady]);
 
   const loadWorkspaceForHandle = useCallback(
     (handle: FileSystemDirectoryHandle | null, fallbackLabel: string) => loadWorkspaceFor({ handle, fallbackLabel }),
