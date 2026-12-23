@@ -115,12 +115,16 @@ export function setActiveWorkspaceStorageKeyDirect(nextStorageKey: string): void
   revisionStore = new RevisionDexieStore(nextStorageKey);
 }
 
-export async function insertCompletedQuestion(entry: CompletedQuestionInsert): Promise<CompletedQuestionRecord> {
+/**
+ * Saves one answer. `store` pins the write to the workspace the question belongs to: while a workspace switch is
+ * loading, the open store already points at the new workspace, but the question on screen is still the old one's.
+ */
+export async function insertCompletedQuestion(entry: CompletedQuestionInsert, store: RevisionDexieStore = revisionStore): Promise<CompletedQuestionRecord> {
   const hash = createQuestionHash(entry.question_name, entry.options);
 
   const existing = entry.question_id != null
-    ? await revisionStore.completed_questions.get(entry.question_id)
-    : await revisionStore.completed_questions.where('hash').equals(hash).first();
+    ? await store.completed_questions.get(entry.question_id)
+    : await store.completed_questions.where('hash').equals(hash).first();
 
   const isCorrect = entry.correct === 1;
   const currentProficiency = normalizeProficiency(existing?.proficiency ?? entry.proficiency);
@@ -154,12 +158,12 @@ export async function insertCompletedQuestion(entry: CompletedQuestionInsert): P
 
   if (existing?.id != null) {
     const updatedRecord = { ...record, id: existing.id } as CompletedQuestionRecord;
-    await revisionStore.completed_questions.put(updatedRecord);
+    await store.completed_questions.put(updatedRecord);
     notifyRevisionRecordsChanged();
     return updatedRecord;
   }
 
-  const newId = await revisionStore.completed_questions.add(record);
+  const newId = await store.completed_questions.add(record);
   notifyRevisionRecordsChanged();
   return { ...record, id: newId };
 }
@@ -290,8 +294,8 @@ export async function getCompletedQuestionsForKey(storageKey: string): Promise<C
   }
 }
 
-export async function getDueRevisionQuestions(now: string = new Date().toISOString()): Promise<CompletedQuestionRecord[]> {
-  return revisionStore.completed_questions.where('next_revision_time').belowOrEqual(now).toArray();
+export async function getDueRevisionQuestions(now: string = new Date().toISOString(), store: RevisionDexieStore = revisionStore): Promise<CompletedQuestionRecord[]> {
+  return store.completed_questions.where('next_revision_time').belowOrEqual(now).toArray();
 }
 
 /** Due revision records of one workspace by storage key; 0 when this device holds none (never opens an empty DB). */
@@ -313,8 +317,8 @@ export function getDueRevisionCountForWorkspace(workspacePath: string | null | u
   return getDueRevisionCountForKey(deriveWorkspaceStorageKey(workspacePath), now);
 }
 
-export async function exportRevisionData(): Promise<string> {
-  const records = await getAllCompletedQuestions();
+export async function exportRevisionData(store: RevisionDexieStore = revisionStore): Promise<string> {
+  const records = await getAllCompletedQuestions(store);
   return JSON.stringify({
     version: 1,
     exportedAt: new Date().toISOString(),

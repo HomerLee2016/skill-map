@@ -2178,3 +2178,9 @@ button, input, select, textarea { font-family: inherit; }
 .manage-ws-action { display: flex; flex-direction: column; gap: 2px; }
 .manage-ws-action .toolbar-btn { width: 100%; min-height: 40px; }
 .manage-ws-why { font-size: 12px; opacity: 0.7; }
+
+/* Revision session: Exit revision sits above the question tracker, right-aligned (secondary; Next question stays the blue one). */
+.revision-exit-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+@media (max-width: 768px) {
+  .revision-exit-btn { min-height: 44px; }
+}

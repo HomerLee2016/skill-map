@@ -130,3 +130,15 @@ test('old default records: other workspaces\' stores keep every record', async (
   assert.equal(await japanese.completed_questions.count(), 3);
   japanese.close();
 });
+
+test('an answer is saved to the store it is pinned to, even after another workspace became the open store', async () => {
+  const { insertCompletedQuestion, setActiveWorkspaceStorageKeyDirect, revisionStore: openStore } = await import('./revisionDb');
+  const spanish = new RevisionDexieStore('workspace-pinned-spanish');
+  setActiveWorkspaceStorageKeyDirect('workspace-pinned-japanese');
+  await insertCompletedQuestion({
+    question_name: '¿Hola?', options: ['a', 'b'], correct_answer: 'a', last_time: '2026-01-01T00:00:00Z', quiz_title: 'Spanish', selected_answer: 'a', correct: 1,
+  }, spanish);
+  assert.equal(await spanish.completed_questions.count(), 1);
+  assert.equal(await openStore.completed_questions.count(), 0);
+  spanish.close();
+});
