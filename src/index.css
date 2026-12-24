@@ -2182,3 +2182,21 @@ button, input, select, textarea { font-family: inherit; }
 /* Revision session: Exit revision is an icon-only X at the top right above the question tracker (44 px tap target). */
 .revision-exit-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .revision-exit-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Phone docked primary button (Next Question / Finish review): hidden until the inline one scrolls out of view,
+   then slides up right above the bottom bar. Desktop never shows it. */
+.phone-dock-anchor { display: none; }
+@media (max-width: 768px) {
+  .phone-dock-anchor { display: block; position: sticky; bottom: -32px; height: 0; z-index: 20; /* cancels the pane's 32px bottom padding */ }
+  .phone-dock {
+    position: absolute; left: -40px; right: -16px; bottom: 0;
+    display: flex; padding: 10px 16px;
+    background: var(--tests-bg); border-top: 1px solid var(--sidebar-border);
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.14);
+    transform: translateY(110%); opacity: 0; visibility: hidden;
+    transition: transform 220ms ease-out, opacity 220ms ease-out, visibility 0s linear 220ms;
+  }
+  .phone-dock--shown { transform: translateY(0); opacity: 1; visibility: visible; transition-delay: 0s; }
+  .phone-dock .toolbar-btn { flex: 1; min-height: 44px; }
+  @media (prefers-reduced-motion: reduce) { .phone-dock { transition: none; } }
+}
