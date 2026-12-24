@@ -46,9 +46,7 @@ function IncorrectReviewScreen({
       <div className="tests-score">
         <p>You did not miss any questions.</p>
         {onFinish && (
-          <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={onFinish}>
-            Back to Test/Summary
-          </button>
+          <PhoneDockedButton label="Back to Test/Summary" onClick={onFinish} />
         )}
       </div>
     );
@@ -61,9 +59,7 @@ function IncorrectReviewScreen({
       <div className="tests-score">
         <p>No incorrect questions.</p>
         {onFinish && (
-          <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={onFinish}>
-            Close review
-          </button>
+          <PhoneDockedButton label="Close review" onClick={onFinish} />
         )}
       </div>
     );

@@ -27,6 +27,7 @@ import { ConfirmDeleteDialog } from './components/editor/ConfirmDeleteDialog';
 import { TestEditorModal } from './components/editor/TestEditorModal';
 import { useWorkspaceGuide } from './components/editor/useWorkspaceGuide';
 import { countRoadmapLinks } from './services/contentEdit';
+import { PhoneDockedButton } from './components/PhoneDockedButton';
 
 interface TestsProps {
   selectedTestId?: string;
@@ -329,13 +330,11 @@ function Tests({ selectedTestId, onSelectedTestIdChange }: TestsProps) {
         ) : finished ? (
           <div className="tests-score">
             <p>Finished! Score: {computedScore} / {total}</p>
-            <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={() => {
+            <PhoneDockedButton label="Review Incorrect Answers" onClick={() => {
               setShowIncorrectReview(true);
               setFinished(false);
               setCurrentIdx(0);
-            }}>
-              Review Incorrect Answers
-            </button>
+            }} />
           </div>
         ) : (
           <>

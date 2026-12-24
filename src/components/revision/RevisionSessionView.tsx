@@ -2,6 +2,7 @@ import AnswerQuestion from '../AnswerQuestion';
 import IncorrectReviewScreen from '../IncorrectReviewScreen';
 import QuestionTracker from '../QuestionTracker';
 import type { useRevisionSession } from '../../hooks/useRevisionSession';
+import { PhoneDockedButton } from '../PhoneDockedButton';
 
 type Session = ReturnType<typeof useRevisionSession>;
 
@@ -87,9 +88,7 @@ export function RevisionSessionView({ session }: { session: Session }) {
       {finished ? (
         <div className="tests-score">
           <p>Finished! Score: {score} / {totalQuestions}</p>
-          <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={session.startIncorrectReview}>
-            Review Incorrect Answers
-          </button>
+          <PhoneDockedButton label="Review Incorrect Answers" onClick={session.startIncorrectReview} />
         </div>
       ) : null}
     </div>
