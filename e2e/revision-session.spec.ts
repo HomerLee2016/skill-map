@@ -67,3 +67,17 @@ test('H-04 @phone Next Question docks above the bottom bar only when it needs sc
   await panel.locator('.tests-content').evaluate((el) => { el.scrollTop = el.scrollHeight; });
   await expect(dock).not.toHaveClass(/phone-dock--shown/);
 });
+
+test('H-05 the incorrect-answers review also has the X exit back to the summary', async ({ page }) => {
+  await seedAndStart(page);
+  const panel = activePanel(page);
+  for (let i = 0; i < 2; i += 1) {
+    await panel.locator('.option-box').filter({ hasNotText: /^A$/ }).first().click(); // wrong answer
+    if (i === 0) await panel.getByRole('button', { name: 'Next Question' }).click(); // the last wrong answer finishes by itself
+  }
+  await panel.getByRole('button', { name: 'Review Incorrect Answers' }).click();
+  await expect(panel.getByRole('heading', { name: 'Revision review' })).toBeVisible();
+  await page.screenshot({ path: `/mnt/project-files/qa-screenshots/exit-incorrect-review/${test.info().project.name}.png` });
+  await panel.getByRole('button', { name: 'Exit revision' }).click();
+  await expect(panel.locator('.tests-content').getByRole('button', { name: 'Start revision' })).toBeVisible();
+});
