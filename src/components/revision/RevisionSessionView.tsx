@@ -29,14 +29,17 @@ export function RevisionSessionView({ session }: { session: Session }) {
 
   if (showIncorrectReview) {
     return (
-      <IncorrectReviewScreen
-        questions={revisionQuestions}
-        answers={answers}
-        correctMap={correctMap}
-        title="Revision review"
-        subtitle="Review the questions you answered incorrectly."
-        onFinish={session.finishIncorrectReview}
-      />
+      <>
+        <ExitRevisionButton onExit={session.finishIncorrectReview} />
+        <IncorrectReviewScreen
+          questions={revisionQuestions}
+          answers={answers}
+          correctMap={correctMap}
+          title="Revision review"
+          subtitle="Review the questions you answered incorrectly."
+          onFinish={session.finishIncorrectReview}
+        />
+      </>
     );
   }
 
