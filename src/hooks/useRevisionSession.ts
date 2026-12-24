@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspace } from '../contexts/WorkspaceContext';
-import { exportRevisionData, getDueRevisionQuestions, insertCompletedQuestion } from '../services/revisionDb';
+import { exportRevisionData, getActiveWorkspaceStorageKey, getDueRevisionQuestions, insertCompletedQuestion, revisionStore, type RevisionDexieStore } from '../services/revisionDb';
 import { formatRevisionTimestamp, getDowngradedProficiency, getNextProficiency } from '../utils/proficiency';
 import { buildRevisionQuestions, upsertCompletedRow } from '../utils/revisionSession';
 import { useAudioAutoAdvance } from './useAudioAutoAdvance';
@@ -13,7 +13,7 @@ interface RevisionSessionDeps {
 }
 
 export function useRevisionSession({ completedRows, setCompletedRows, fetchCompleted, fetchDueCount }: RevisionSessionDeps) {
-  const { selectedDirectoryHandle, workspaceVersion } = useWorkspace();
+  const { selectedDirectoryHandle, workspaceKey } = useWorkspace();
   const [revisionMode, setRevisionMode] = useState(false);
   const [revisionQuestions, setRevisionQuestions] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -36,8 +36,16 @@ export function useRevisionSession({ completedRows, setCompletedRows, fetchCompl
   const [showSummary, setShowSummary] = useState(true);
   const [backupCompleted, setBackupCompleted] = useState(false);
 
-  // A session belongs to one workspace's records; leaving it for another workspace starts from the summary.
+  // The store the session was started on. While a workspace switch loads, the open store already points at the new
+  // workspace but the question on screen is the old one's, so answers are written here, not to whatever is open.
+  const sessionStoreRef = useRef<{ key: string; store: RevisionDexieStore }>({ key: getActiveWorkspaceStorageKey(), store: revisionStore });
+  // Bumped whenever the session is dropped, so an answer still being saved cannot touch the next session's state.
+  const sessionEpochRef = useRef(0);
+
+  // A session belongs to one workspace's records; only really switching to another workspace (a new key) starts from the
+  // summary. A refresh or sync of the same workspace bumps `workspaceVersion` and must not throw the user out of a session.
   useEffect(() => {
+    sessionEpochRef.current += 1;
     setRevisionMode(false);
     setRevisionQuestions([]);
     setAnswers({});
@@ -48,7 +56,7 @@ export function useRevisionSession({ completedRows, setCompletedRows, fetchCompl
     setScore(0);
     setShowSummary(true);
     setBackupCompleted(false);
-  }, [workspaceVersion]);
+  }, [workspaceKey]);
 
   const totalQuestions = revisionQuestions.length;
   const isLastQuestion = currentIdx + 1 >= totalQuestions;
@@ -59,7 +67,7 @@ export function useRevisionSession({ completedRows, setCompletedRows, fetchCompl
     }
 
     try {
-      const data = await exportRevisionData();
+      const data = await exportRevisionData(sessionStoreRef.current.store);
       const revisionDirectory = await selectedDirectoryHandle.getDirectoryHandle('revision', { create: true });
       const fileName = `revision-data-${formatRevisionTimestamp()}.json`;
       const fileHandle = await revisionDirectory.getFileHandle(fileName, { create: true });
@@ -74,7 +82,8 @@ export function useRevisionSession({ completedRows, setCompletedRows, fetchCompl
 
   const startRevision = async () => {
     try {
-      const data = await getDueRevisionQuestions();
+      sessionStoreRef.current = { key: getActiveWorkspaceStorageKey(), store: revisionStore };
+      const data = await getDueRevisionQuestions(undefined, sessionStoreRef.current.store);
       setRevisionQuestions(buildRevisionQuestions(data));
       setRevisionMode(true);
       setShowSummary(false);
@@ -145,6 +154,8 @@ export function useRevisionSession({ completedRows, setCompletedRows, fetchCompl
     const existingRow = completedRows.find((row: any) => row.id === question.record_id);
     const quizTitle = existingRow?.quiz_title || question.quiz_title || 'Revision';
     const audioTrackUrl = question.audio_track_url ?? existingRow?.audio_track_url;
+    const { key: sessionKey, store: sessionStore } = sessionStoreRef.current;
+    const epoch = sessionEpochRef.current;
     setAnswers((prev) => ({ ...prev, [question.question_number]: option }));
     setCorrectMap((prev) => ({ ...prev, [question.question_number]: isCorrect }));
 
@@ -161,28 +172,34 @@ export function useRevisionSession({ completedRows, setCompletedRows, fetchCompl
         quiz_title: quizTitle,
         question_id: question.record_id,
         audio_track_url: audioTrackUrl,
-      });
+      }, sessionStore);
 
-      const optimisticRow = {
-        id: question.record_id,
-        question_name: question.question,
-        correct_answer: question.correct_answer,
-        quiz_title: quizTitle,
-        proficiency: nextProficiency,
-        explanation: question.explanation,
-        last_time: new Date().toISOString(),
-        correct: isCorrect ? 1 : 0,
-        audio_track_url: audioTrackUrl,
-      };
-      setCompletedRows((prev) => upsertCompletedRow(prev, optimisticRow));
-      await fetchCompleted();
-      const nextDueCount = await fetchDueCount();
-      if (!backupCompleted && isLastQuestion && nextDueCount === 0) {
-        await saveRevisionBackup();
+      // The page's rows belong to the open workspace; skip them when it is no longer the session's one.
+      if (getActiveWorkspaceStorageKey() === sessionKey) {
+        const optimisticRow = {
+          id: question.record_id,
+          question_name: question.question,
+          correct_answer: question.correct_answer,
+          quiz_title: quizTitle,
+          proficiency: nextProficiency,
+          explanation: question.explanation,
+          last_time: new Date().toISOString(),
+          correct: isCorrect ? 1 : 0,
+          audio_track_url: audioTrackUrl,
+        };
+        setCompletedRows((prev) => upsertCompletedRow(prev, optimisticRow));
+        await fetchCompleted();
+        const nextDueCount = await fetchDueCount();
+        if (!backupCompleted && isLastQuestion && nextDueCount === 0) {
+          await saveRevisionBackup();
+        }
       }
     } catch (error) {
       console.error('Failed to save question result', error);
     }
+
+    // The session was dropped (another workspace opened) while this answer was saving.
+    if (epoch !== sessionEpochRef.current) return;
 
     if (isCorrect) {
       setScore((value) => value + 1);

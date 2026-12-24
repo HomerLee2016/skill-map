@@ -5,6 +5,22 @@ import type { useRevisionSession } from '../../hooks/useRevisionSession';
 
 type Session = ReturnType<typeof useRevisionSession>;
 
+function ExitRevisionButton({ onExit }: { onExit: () => void }) {
+  return (
+    <div className="revision-exit-row">
+      <button
+        type="button"
+        className="icon-btn revision-exit-btn"
+        onClick={onExit}
+        aria-label="Exit revision"
+        title="Exit revision (back to the summary; answers so far are saved)"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  );
+}
+
 export function RevisionSessionView({ session }: { session: Session }) {
   const {
     revisionQuestions, answers, correctMap, currentIdx, finished, showIncorrectReview, score, totalQuestions,
@@ -28,12 +44,14 @@ export function RevisionSessionView({ session }: { session: Session }) {
     return (
       <div className="tests-score">
         <p>No questions are due for review right now. Come back later.</p>
+        <button type="button" className="toolbar-btn" onClick={() => { void session.showLearntSummary(); }}>Back to summary</button>
       </div>
     );
   }
 
   return (
     <div className="test-question-container">
+      <ExitRevisionButton onExit={() => { void session.showLearntSummary(); }} />
       <QuestionTracker
         totalQuestions={revisionQuestions.length}
         answers={answers}
