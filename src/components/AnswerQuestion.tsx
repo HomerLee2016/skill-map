@@ -1,6 +1,7 @@
 // src/components/AnswerQuestion.tsx
 import React, { useMemo, useEffect, useRef } from 'react';
 import { getAudioSource } from '../utils/audioProxy';
+import { PhoneDockedButton } from './PhoneDockedButton';
 
 interface Question {
   question_number: number;
@@ -232,9 +233,7 @@ const AnswerQuestion: React.FC<Props> = ({
           </div>
         )}
         {hasAnswered && shouldShowManualNext && onNextQuestion && (
-          <button type="button" className="toolbar-btn toolbar-btn--primary test-question__next-button" onClick={onNextQuestion}>
-            Next Question
-          </button>
+          <PhoneDockedButton label="Next Question" className="test-question__next-button" onClick={onNextQuestion} />
         )}
       </div>
     </div>

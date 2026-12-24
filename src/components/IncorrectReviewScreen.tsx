@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import QuestionTracker from './QuestionTracker';
 import AnswerQuestion from './AnswerQuestion';
+import { PhoneDockedButton } from './PhoneDockedButton';
 import { buildIncorrectReviewQuestions } from '../utils/incorrectReview';
 
 interface ReviewQuestion {
@@ -94,9 +95,7 @@ function IncorrectReviewScreen({
         showAutoAdvanceToggle={false}
       />
       <div className="test-question__footer" style={{ justifyContent: 'flex-end' }}>
-        <button type="button" className="toolbar-btn toolbar-btn--primary" onClick={onFinish}>
-          Finish review
-        </button>
+        {onFinish && <PhoneDockedButton label="Finish review" onClick={onFinish} />}
       </div>
     </div>
   );
