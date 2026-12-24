@@ -8,8 +8,14 @@ type Session = ReturnType<typeof useRevisionSession>;
 function ExitRevisionButton({ onExit }: { onExit: () => void }) {
   return (
     <div className="revision-exit-row">
-      <button type="button" className="toolbar-btn revision-exit-btn" onClick={onExit} title="Back to the revision summary. Answers so far are saved.">
-        Exit revision
+      <button
+        type="button"
+        className="icon-btn revision-exit-btn"
+        onClick={onExit}
+        aria-label="Exit revision"
+        title="Exit revision (back to the summary; answers so far are saved)"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
     </div>
   );

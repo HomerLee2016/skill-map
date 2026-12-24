@@ -26,7 +26,7 @@ test('H-02 Exit revision goes back to the summary and keeps answers', async ({ p
   await seedAndStart(page);
   const panel = activePanel(page);
   await panel.locator('.option-box').first().click();
-  await panel.locator('.revision-exit-btn').click();
+  await panel.getByRole('button', { name: 'Exit revision' }).click();
   await expect(panel.locator('.revision-exit-btn')).toHaveCount(0);
   await expect(panel.locator('.tests-content').getByRole('button', { name: 'Start revision' })).toBeVisible();
 });
